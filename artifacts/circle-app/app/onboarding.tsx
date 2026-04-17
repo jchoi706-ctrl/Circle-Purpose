@@ -1,0 +1,427 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import React, { useRef, useState } from "react";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useColors } from "@/hooks/useColors";
+import { useApp } from "@/contexts/AppContext";
+import { INTERESTS, UserRole } from "@/contexts/AppContext";
+import { InterestTile } from "@/components/InterestTile";
+
+type Step = "role" | "interests" | "availability" | "profile" | "edu";
+
+export default function OnboardingScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { completeOnboarding } = useApp();
+
+  const [step, setStep] = useState<Step>("role");
+  const [role, setRole] = useState<UserRole>("senior");
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [availability, setAvailability] = useState<string[]>([]);
+  const [name, setName] = useState("");
+  const [bio, setBio] = useState("");
+  const [eduEmail, setEduEmail] = useState("");
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  const steps: Step[] = role === "student" ? ["role", "interests", "availability", "profile", "edu"] : ["role", "interests", "availability", "profile"];
+  const stepIndex = steps.indexOf(step);
+  const progress = (stepIndex + 1) / steps.length;
+
+  const toggleInterest = (id: string) => {
+    setSelectedInterests((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : prev.length >= 5 ? prev : [...prev, id],
+    );
+  };
+
+  const toggleAvailability = (slot: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setAvailability((prev) =>
+      prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot],
+    );
+  };
+
+  const nextStep = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (step === "role") { setStep("interests"); return; }
+    if (step === "interests") {
+      if (selectedInterests.length < 3) {
+        Alert.alert("Pick at least 3", "Select 3 to 5 interests to continue.");
+        return;
+      }
+      setStep("availability");
+      return;
+    }
+    if (step === "availability") {
+      if (availability.length === 0) {
+        Alert.alert("Set availability", "Choose at least one time slot.");
+        return;
+      }
+      setStep("profile");
+      return;
+    }
+    if (step === "profile") {
+      if (!name.trim()) {
+        Alert.alert("Name required", "Please enter your name.");
+        return;
+      }
+      if (role === "student") { setStep("edu"); return; }
+      finish();
+      return;
+    }
+    if (step === "edu") {
+      if (!eduEmail.includes(".edu")) {
+        Alert.alert("Invalid email", "Please enter a valid .edu email address.");
+        return;
+      }
+      finish();
+      return;
+    }
+  };
+
+  const finish = async () => {
+    await completeOnboarding({
+      id: `user_${Date.now()}`,
+      name: name.trim(),
+      role,
+      bio: bio.trim(),
+      interests: selectedInterests,
+      availability,
+      isStudent: role === "student",
+      eduEmail: role === "student" ? eduEmail : undefined,
+      verified: role === "student",
+      joinedCircles: [],
+      attendedCircles: [],
+    });
+    router.replace("/(tabs)");
+  };
+
+  const goBack = () => {
+    if (stepIndex === 0) return;
+    setStep(steps[stepIndex - 1]);
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 20 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Progress */}
+        <View style={styles.progressWrap}>
+          {stepIndex > 0 && (
+            <Pressable onPress={goBack} style={styles.backBtn} accessibilityLabel="Go back">
+              <Ionicons name="chevron-back" size={28} color={colors.foreground} />
+            </Pressable>
+          )}
+          <View style={[styles.progressTrack, { backgroundColor: colors.muted }]}>
+            <View style={[styles.progressFill, { backgroundColor: colors.primary, width: `${progress * 100}%` as any }]} />
+          </View>
+        </View>
+
+        {step === "role" && <RoleStep role={role} setRole={setRole} colors={colors} />}
+        {step === "interests" && (
+          <InterestsStep selected={selectedInterests} onToggle={toggleInterest} colors={colors} />
+        )}
+        {step === "availability" && (
+          <AvailabilityStep selected={availability} onToggle={toggleAvailability} colors={colors} />
+        )}
+        {step === "profile" && (
+          <ProfileStep name={name} setName={setName} bio={bio} setBio={setBio} colors={colors} role={role} />
+        )}
+        {step === "edu" && (
+          <EduStep email={eduEmail} setEmail={setEduEmail} colors={colors} />
+        )}
+
+        <Pressable
+          onPress={nextStep}
+          style={({ pressed }) => [
+            styles.nextBtn,
+            { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Continue"
+        >
+          <Text style={[styles.nextBtnText, { color: colors.primaryForeground }]}>
+            {step === "profile" && role !== "student" ? "Create My Profile" : step === "edu" ? "Verify & Continue" : "Continue"}
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function RoleStep({ role, setRole, colors }: { role: UserRole; setRole: (r: UserRole) => void; colors: any }) {
+  return (
+    <View style={styles.stepContent}>
+      <Text style={[styles.stepTitle, { color: colors.foreground }]}>Welcome to Circle</Text>
+      <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
+        Circle connects seniors and students through shared activities. Who are you?
+      </Text>
+      <View style={styles.roleCards}>
+        {(["senior", "student"] as UserRole[]).map((r) => (
+          <Pressable
+            key={r}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setRole(r); }}
+            style={[
+              styles.roleCard,
+              {
+                backgroundColor: role === r ? colors.primary : colors.card,
+                borderColor: role === r ? colors.primary : colors.border,
+              },
+            ]}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: role === r }}
+          >
+            <Ionicons
+              name={r === "senior" ? "person" : "school"}
+              size={40}
+              color={role === r ? colors.primaryForeground : colors.primary}
+            />
+            <Text style={[styles.roleLabel, { color: role === r ? colors.primaryForeground : colors.foreground }]}>
+              {r === "senior" ? "Senior" : "Student Volunteer"}
+            </Text>
+            <Text style={[styles.roleDesc, { color: role === r ? colors.primaryForeground + "cc" : colors.mutedForeground }]}>
+              {r === "senior" ? "Join activities\nyou love" : "Share your time\nand skills"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function InterestsStep({ selected, onToggle, colors }: { selected: string[]; onToggle: (id: string) => void; colors: any }) {
+  return (
+    <View style={styles.stepContent}>
+      <Text style={[styles.stepTitle, { color: colors.foreground }]}>What do you enjoy?</Text>
+      <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
+        Pick 3 to 5 interests. You'll see Circles matching your choices.
+      </Text>
+      <View style={styles.tilesGrid}>
+        {INTERESTS.map((interest) => (
+          <InterestTile
+            key={interest.id}
+            interest={interest}
+            selected={selected.includes(interest.id)}
+            onToggle={() => onToggle(interest.id)}
+          />
+        ))}
+      </View>
+      <Text style={[styles.counter, { color: colors.mutedForeground }]}>
+        {selected.length}/5 selected (min 3)
+      </Text>
+    </View>
+  );
+}
+
+function AvailabilityStep({ selected, onToggle, colors }: { selected: string[]; onToggle: (s: string) => void; colors: any }) {
+  const slots = [
+    { id: "morning", label: "Morning", sub: "Before noon", icon: "sunny" },
+    { id: "afternoon", label: "Afternoon", sub: "12pm – 5pm", icon: "partly-sunny" },
+    { id: "evening", label: "Evening", sub: "After 5pm", icon: "moon" },
+  ];
+  return (
+    <View style={styles.stepContent}>
+      <Text style={[styles.stepTitle, { color: colors.foreground }]}>When are you free?</Text>
+      <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
+        Choose your typical availability. You can always join any Circle, regardless.
+      </Text>
+      <View style={styles.slotList}>
+        {slots.map((s) => {
+          const active = selected.includes(s.id);
+          return (
+            <Pressable
+              key={s.id}
+              onPress={() => onToggle(s.id)}
+              style={[
+                styles.slotCard,
+                { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border },
+              ]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: active }}
+            >
+              <Ionicons name={s.icon as any} size={28} color={active ? colors.primaryForeground : colors.primary} />
+              <View>
+                <Text style={[styles.slotLabel, { color: active ? colors.primaryForeground : colors.foreground }]}>{s.label}</Text>
+                <Text style={[styles.slotSub, { color: active ? colors.primaryForeground + "bb" : colors.mutedForeground }]}>{s.sub}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function ProfileStep({
+  name, setName, bio, setBio, colors, role,
+}: { name: string; setName: (s: string) => void; bio: string; setBio: (s: string) => void; colors: any; role: UserRole }) {
+  return (
+    <View style={styles.stepContent}>
+      <Text style={[styles.stepTitle, { color: colors.foreground }]}>Your Profile</Text>
+      <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
+        Tell us a little about yourself. Other Circle members will see this.
+      </Text>
+      <View style={styles.form}>
+        <Text style={[styles.label, { color: colors.foreground }]}>Your name *</Text>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+          placeholder="e.g. Margaret"
+          placeholderTextColor={colors.mutedForeground}
+          returnKeyType="next"
+          accessibilityLabel="Your name"
+        />
+        <Text style={[styles.label, { color: colors.foreground }]}>Short bio (optional)</Text>
+        <TextInput
+          value={bio}
+          onChangeText={setBio}
+          style={[styles.input, styles.bioInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+          placeholder={role === "senior" ? "e.g. Retired teacher, love gardening and puzzles" : "e.g. Nursing student who loves board games"}
+          placeholderTextColor={colors.mutedForeground}
+          multiline
+          numberOfLines={3}
+          accessibilityLabel="Short bio"
+        />
+      </View>
+    </View>
+  );
+}
+
+function EduStep({ email, setEmail, colors }: { email: string; setEmail: (s: string) => void; colors: any }) {
+  return (
+    <View style={styles.stepContent}>
+      <View style={[styles.verifiedBanner, { backgroundColor: colors.primary + "18" }]}>
+        <Ionicons name="shield-checkmark" size={32} color={colors.primary} />
+        <Text style={[styles.verifiedTitle, { color: colors.primary }]}>Student Verification</Text>
+      </View>
+      <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
+        We verify students with their university email. Your verification badge builds trust with seniors.
+      </Text>
+      <Text style={[styles.label, { color: colors.foreground }]}>Your .edu email</Text>
+      <TextInput
+        value={email}
+        onChangeText={setEmail}
+        style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+        placeholder="yourname@university.edu"
+        placeholderTextColor={colors.mutedForeground}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        accessibilityLabel="University email address"
+      />
+      <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+        We only use this for verification. It stays private.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  scroll: { paddingHorizontal: 22, flexGrow: 1 },
+  progressWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 32,
+  },
+  backBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  progressTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 3,
+  },
+  stepContent: { flex: 1, gap: 0 },
+  stepTitle: { fontSize: 30, fontWeight: "800", lineHeight: 38, marginBottom: 10 },
+  stepSub: { fontSize: 17, lineHeight: 26, marginBottom: 28 },
+  roleCards: { flexDirection: "row", gap: 14, marginBottom: 20 },
+  roleCard: {
+    flex: 1,
+    borderRadius: 20,
+    borderWidth: 2,
+    padding: 20,
+    alignItems: "center",
+    gap: 10,
+    minHeight: 160,
+    justifyContent: "center",
+  },
+  roleLabel: { fontSize: 18, fontWeight: "700" },
+  roleDesc: { fontSize: 14, textAlign: "center", lineHeight: 20 },
+  tilesGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  counter: { textAlign: "center", fontSize: 15, marginBottom: 20 },
+  slotList: { gap: 14, marginBottom: 20 },
+  slotCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    padding: 20,
+    borderRadius: 18,
+    borderWidth: 2,
+    minHeight: 76,
+  },
+  slotLabel: { fontSize: 20, fontWeight: "700" },
+  slotSub: { fontSize: 14, marginTop: 2 },
+  form: { gap: 6, marginBottom: 10 },
+  label: { fontSize: 17, fontWeight: "600", marginTop: 14, marginBottom: 6 },
+  input: {
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 18,
+    minHeight: 56,
+  },
+  bioInput: { minHeight: 100, textAlignVertical: "top" },
+  verifiedBanner: {
+    borderRadius: 18,
+    padding: 20,
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 18,
+  },
+  verifiedTitle: { fontSize: 22, fontWeight: "700" },
+  hint: { fontSize: 14, lineHeight: 20, marginTop: 8 },
+  nextBtn: {
+    minHeight: 60,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 28,
+    marginBottom: 10,
+  },
+  nextBtnText: { fontSize: 20, fontWeight: "700" },
+});

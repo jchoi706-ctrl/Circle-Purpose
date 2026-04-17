@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "SKgZ_rp1gG6EOkk33N04K"
+uri = "file://artifacts/circle-app/assets/images/icon.png"
+type = "image"
+title = "circle app icon"

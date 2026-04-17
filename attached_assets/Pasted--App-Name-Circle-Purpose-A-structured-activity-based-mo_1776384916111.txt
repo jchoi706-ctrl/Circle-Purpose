@@ -1,0 +1,82 @@
+
+App Name: Circle
+Purpose: A structured, activity-based mobile social platform connecting seniors and college student volunteers through shared interests to reduce social isolation. This is NOT a dating or matching app — activities come first, people second.
+Design Philosophy — Apple-inspired iOS UX:
+Design with the aesthetic and interaction principles of Apple's native iOS apps (think Apple Reminders, Apple Maps, or the Health app): clean whitespace, rounded cards, SF Pro-style typography hierarchy, smooth transitions, bottom tab navigation, and a warm but minimal color palette (soft whites, warm neutrals, one accent color). Prioritize clarity and calm over visual density.
+Accessibility-First UI (non-negotiable, derived from user research):
+
+Default large font sizes (minimum 18px body text, 22px+ for headers)
+High contrast mode available: always dark text on light background — never light text on dark
+All tap targets minimum 56x56px with generous spacing between buttons so users don't misfire
+Zero complex gestures: no pinch-to-zoom, no long press, no horizontal swiping, no double tap
+Single-tap interactions only throughout the entire app
+Haptic feedback + visible color change on every button tap (users need to know it worked)
+No onboarding tutorial dump — use contextual tooltips that appear per page only when relevant
+Clear confirmation screens after every action (e.g., "You're all set — your Circle starts Tuesday at 2pm")
+Persistent "Help" button accessible from every screen (bottom corner)
+Thumb-friendly bottom navigation bar (not top hamburger menus)
+
+User Types:
+
+Seniors
+Student Volunteers (verified via .edu email mock)
+
+Core Features:
+Onboarding:
+
+Ask: Senior or Student Volunteer?
+Pick 3–5 interests from a visual tile grid (large icons + text labels, single tap to select)
+Set availability (morning / afternoon / evening toggles)
+Profile: name, optional photo, short bio, role badge (Senior / Student)
+Students: mock .edu email verification step
+
+Home / Activity Feed:
+
+List of upcoming Circles nearby, sorted by date
+Each Circle shown as a large card: title, activity type tag, date/time, participant count, host role badge
+Filter by interest tags (single-tap pill filters at top)
+No people browsing — users see activities, not profiles
+
+Circle Detail Page:
+
+Title, description, schedule, location or virtual link, max participants, current sign-ups
+"First Session Guidelines" shown as a dismissible card before joining for the first time
+One large "Join Circle" button
+Confirmation screen after joining: "You're in! See you [Day] at [Time]. We'll remind you the morning of."
+
+Create a Circle:
+
+Fields: title, description, activity type tag, date/time, location, max participants (1-on-1 or group toggle)
+Large input fields, minimal steps, one action per screen
+
+My Schedule:
+
+List of joined/created Circles in chronological order
+Each entry has a "Cancel" option with a confirmation prompt
+
+Messaging:
+
+Group chat unlocked per Circle after joining
+1:1 chat only available after attending at least one group session together
+Simple chat UI: large text, timestamps, no media complexity in MVP
+
+Safety & Trust:
+
+Student .edu mock verification badge shown on all student profiles
+Report button accessible from any Circle or chat
+Admin/moderation panel (separate view)
+No personal contact info shown until both parties opt in after a session
+
+Tech Stack:
+
+React Native (for true mobile, iOS-first feel)
+Node.js + Express backend
+SQLite or JSON flat DB
+React Navigation with bottom tab bar
+
+Output:
+
+Working MVP with bottom tab navigation (Home, My Circles, Schedule, Profile)
+Seed data: 6–8 example Circles across different activity types
+Clear instructions to run locally on iOS simulator or Expo Go
+Accessibility defaults on by default, not as an afterthought toggle
