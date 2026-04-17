@@ -28,6 +28,8 @@ export interface User {
   verified?: boolean;
   joinedCircles: string[];
   attendedCircles: string[];
+  attendancePromptsSeen: string[];
+  tooltipsSeen: string[];
 }
 
 export interface Circle {
@@ -42,6 +44,8 @@ export interface Circle {
   isVirtual: boolean;
   maxParticipants: number;
   currentParticipants: number;
+  volunteerMinimum: number;
+  studentParticipants: number;
   hostId: string;
   hostName: string;
   hostRole: UserRole;
@@ -89,6 +93,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: false,
     maxParticipants: 8,
     currentParticipants: 3,
+    volunteerMinimum: 2,
+    studentParticipants: 1,
     hostId: "student1",
     hostName: "Maya Chen",
     hostRole: "student",
@@ -110,6 +116,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: false,
     maxParticipants: 10,
     currentParticipants: 5,
+    volunteerMinimum: 1,
+    studentParticipants: 1,
     hostId: "student2",
     hostName: "James Rivera",
     hostRole: "student",
@@ -129,6 +137,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: false,
     maxParticipants: 12,
     currentParticipants: 7,
+    volunteerMinimum: 3,
+    studentParticipants: 0,
     hostId: "student3",
     hostName: "Priya Sharma",
     hostRole: "student",
@@ -148,6 +158,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: true,
     maxParticipants: 1,
     currentParticipants: 0,
+    volunteerMinimum: 1,
+    studentParticipants: 0,
     hostId: "student4",
     hostName: "Alex Kim",
     hostRole: "student",
@@ -167,6 +179,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: false,
     maxParticipants: 10,
     currentParticipants: 6,
+    volunteerMinimum: 0,
+    studentParticipants: 2,
     hostId: "student5",
     hostName: "Sofia Martínez",
     hostRole: "student",
@@ -186,6 +200,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: false,
     maxParticipants: 15,
     currentParticipants: 9,
+    volunteerMinimum: 2,
+    studentParticipants: 1,
     hostId: "student6",
     hostName: "Jordan Lee",
     hostRole: "student",
@@ -205,6 +221,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: false,
     maxParticipants: 8,
     currentParticipants: 4,
+    volunteerMinimum: 0,
+    studentParticipants: 1,
     hostId: "student7",
     hostName: "Nadia Osei",
     hostRole: "student",
@@ -224,6 +242,8 @@ export const SEED_CIRCLES: Circle[] = [
     isVirtual: true,
     maxParticipants: 20,
     currentParticipants: 8,
+    volunteerMinimum: 1,
+    studentParticipants: 0,
     hostId: "student8",
     hostName: "Liam Thompson",
     hostRole: "student",
@@ -240,11 +260,15 @@ interface AppContextType {
   completeOnboarding: (u: User) => Promise<void>;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
-  createCircle: (c: Omit<Circle, "id" | "currentParticipants" | "participants" | "chatMessages">) => void;
+  createCircle: (c: Omit<Circle, "id" | "currentParticipants" | "participants" | "chatMessages" | "studentParticipants">) => void;
   sendMessage: (circleId: string, text: string) => void;
   markAttended: (circleId: string) => void;
+  markAttendanceAnswered: (circleId: string) => void;
   getJoinedCircles: () => Circle[];
   canDirectMessage: (circleId: string, otherUserId: string) => boolean;
+  markTooltipSeen: (tooltipId: string) => void;
+  hasSeenTooltip: (tooltipId: string) => boolean;
+  getPastJoinedCircles: () => Circle[];
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -259,12 +283,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const stored = await AsyncStorage.getItem("circle_user");
         if (stored) {
-          setUser(JSON.parse(stored));
+          const parsed = JSON.parse(stored);
+          // Migrate older users missing new fields
+          if (!parsed.attendancePromptsSeen) parsed.attendancePromptsSeen = [];
+          if (!parsed.tooltipsSeen) parsed.tooltipsSeen = [];
+          setUser(parsed);
           setIsOnboarded(true);
         }
         const storedCircles = await AsyncStorage.getItem("circle_circles");
         if (storedCircles) {
-          setCircles(JSON.parse(storedCircles));
+          const parsed: Circle[] = JSON.parse(storedCircles);
+          // Migrate older circles missing new fields
+          setCircles(parsed.map(c => ({
+            volunteerMinimum: 0,
+            studentParticipants: 0,
+            ...c,
+          })));
         }
       } catch {}
     })();
@@ -282,6 +316,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const joinCircle = useCallback((circleId: string) => {
     if (!user) return;
+    const isStudent = user.role === "student";
     setUser((prev) => {
       if (!prev) return prev;
       const updated = {
@@ -299,6 +334,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ? {
               ...c,
               currentParticipants: c.currentParticipants + 1,
+              studentParticipants: isStudent ? c.studentParticipants + 1 : c.studentParticipants,
               participants: c.participants.includes(user.id)
                 ? c.participants
                 : [...c.participants, user.id],
@@ -312,6 +348,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const leaveCircle = useCallback((circleId: string) => {
     if (!user) return;
+    const isStudent = user.role === "student";
     setUser((prev) => {
       if (!prev) return prev;
       const updated = {
@@ -327,6 +364,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ? {
               ...c,
               currentParticipants: Math.max(0, c.currentParticipants - 1),
+              studentParticipants: isStudent ? Math.max(0, c.studentParticipants - 1) : c.studentParticipants,
               participants: c.participants.filter((pid) => pid !== user.id),
             }
           : c,
@@ -336,12 +374,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [user, saveCircles]);
 
-  const createCircle = useCallback((c: Omit<Circle, "id" | "currentParticipants" | "participants" | "chatMessages">) => {
+  const createCircle = useCallback((c: Omit<Circle, "id" | "currentParticipants" | "participants" | "chatMessages" | "studentParticipants">) => {
     if (!user) return;
     const newCircle: Circle = {
       ...c,
       id: `c_${Date.now()}`,
       currentParticipants: 1,
+      studentParticipants: user.role === "student" ? 1 : 0,
       participants: [user.id],
       chatMessages: [],
     };
@@ -396,9 +435,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [user]);
 
+  const markAttendanceAnswered = useCallback((circleId: string) => {
+    if (!user) return;
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = {
+        ...prev,
+        attendancePromptsSeen: prev.attendancePromptsSeen.includes(circleId)
+          ? prev.attendancePromptsSeen
+          : [...prev.attendancePromptsSeen, circleId],
+      };
+      AsyncStorage.setItem("circle_user", JSON.stringify(updated));
+      return updated;
+    });
+  }, [user]);
+
+  const markTooltipSeen = useCallback((tooltipId: string) => {
+    if (!user) return;
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = {
+        ...prev,
+        tooltipsSeen: prev.tooltipsSeen.includes(tooltipId)
+          ? prev.tooltipsSeen
+          : [...prev.tooltipsSeen, tooltipId],
+      };
+      AsyncStorage.setItem("circle_user", JSON.stringify(updated));
+      return updated;
+    });
+  }, [user]);
+
+  const hasSeenTooltip = useCallback((tooltipId: string) => {
+    return user?.tooltipsSeen.includes(tooltipId) ?? false;
+  }, [user]);
+
   const getJoinedCircles = useCallback(() => {
     if (!user) return [];
     return circles.filter((c) => user.joinedCircles.includes(c.id));
+  }, [user, circles]);
+
+  const getPastJoinedCircles = useCallback(() => {
+    if (!user) return [];
+    const today = new Date().toISOString().split("T")[0];
+    return circles.filter(
+      (c) => user.joinedCircles.includes(c.id) && c.date < today && !user.attendancePromptsSeen.includes(c.id),
+    );
   }, [user, circles]);
 
   const canDirectMessage = useCallback(
@@ -421,8 +502,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createCircle,
         sendMessage,
         markAttended,
+        markAttendanceAnswered,
         getJoinedCircles,
         canDirectMessage,
+        markTooltipSeen,
+        hasSeenTooltip,
+        getPastJoinedCircles,
       }}
     >
       {children}

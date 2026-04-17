@@ -16,6 +16,7 @@ import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
 import { INTERESTS } from "@/contexts/AppContext";
 import { HelpButton } from "@/components/HelpButton";
+import { TabTooltip } from "@/components/TabTooltip";
 
 export default function ProfileScreen() {
   const colors = useColors();
@@ -51,6 +52,11 @@ export default function ProfileScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <TabTooltip
+        tooltipId="profile"
+        title="Your Profile"
+        message="This is your personal page. Here you can see your interests, availability, and the Circles you've attended. Tap Edit to make changes."
+      />
       <ScrollView
         contentContainerStyle={[
           styles.scroll,

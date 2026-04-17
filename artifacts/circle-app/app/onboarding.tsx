@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -36,11 +36,14 @@ export default function OnboardingScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  const steps: Step[] = role === "student" ? ["role", "interests", "availability", "profile", "edu"] : ["role", "interests", "availability", "profile"];
+  const steps: Step[] = role === "student"
+    ? ["role", "interests", "availability", "profile", "edu"]
+    : ["role", "interests", "availability", "profile"];
   const stepIndex = steps.indexOf(step);
   const progress = (stepIndex + 1) / steps.length;
 
   const toggleInterest = (id: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedInterests((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : prev.length >= 5 ? prev : [...prev, id],
     );
@@ -104,6 +107,8 @@ export default function OnboardingScreen() {
       verified: role === "student",
       joinedCircles: [],
       attendedCircles: [],
+      attendancePromptsSeen: [],
+      tooltipsSeen: [],
     });
     router.replace("/(tabs)");
   };
@@ -119,19 +124,31 @@ export default function OnboardingScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 20 }]}
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: topPad + 20,
+            paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 20,
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Progress */}
+        {/* Progress bar + back */}
         <View style={styles.progressWrap}>
           {stepIndex > 0 && (
-            <Pressable onPress={goBack} style={styles.backBtn} accessibilityLabel="Go back">
+            <Pressable onPress={goBack} style={styles.backBtn} accessibilityLabel="Go back" accessibilityRole="button">
               <Ionicons name="chevron-back" size={28} color={colors.foreground} />
+              <Text style={[styles.backLabel, { color: colors.foreground }]}>Back</Text>
             </Pressable>
           )}
           <View style={[styles.progressTrack, { backgroundColor: colors.muted }]}>
-            <View style={[styles.progressFill, { backgroundColor: colors.primary, width: `${progress * 100}%` as any }]} />
+            <View
+              style={[
+                styles.progressFill,
+                { backgroundColor: colors.primary, width: `${progress * 100}%` as any },
+              ]}
+            />
           </View>
         </View>
 
@@ -159,7 +176,11 @@ export default function OnboardingScreen() {
           accessibilityLabel="Continue"
         >
           <Text style={[styles.nextBtnText, { color: colors.primaryForeground }]}>
-            {step === "profile" && role !== "student" ? "Create My Profile" : step === "edu" ? "Verify & Continue" : "Continue"}
+            {step === "profile" && role !== "student"
+              ? "Create My Profile"
+              : step === "edu"
+              ? "Verify & Continue"
+              : "Continue"}
           </Text>
         </Pressable>
       </ScrollView>
@@ -178,7 +199,10 @@ function RoleStep({ role, setRole, colors }: { role: UserRole; setRole: (r: User
         {(["senior", "student"] as UserRole[]).map((r) => (
           <Pressable
             key={r}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setRole(r); }}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setRole(r);
+            }}
             style={[
               styles.roleCard,
               {
@@ -194,10 +218,20 @@ function RoleStep({ role, setRole, colors }: { role: UserRole; setRole: (r: User
               size={40}
               color={role === r ? colors.primaryForeground : colors.primary}
             />
-            <Text style={[styles.roleLabel, { color: role === r ? colors.primaryForeground : colors.foreground }]}>
-              {r === "senior" ? "Senior" : "Student Volunteer"}
+            <Text
+              style={[
+                styles.roleLabel,
+                { color: role === r ? colors.primaryForeground : colors.foreground, textAlign: "center" },
+              ]}
+            >
+              {r === "senior" ? "Senior" : "Student\nVolunteer"}
             </Text>
-            <Text style={[styles.roleDesc, { color: role === r ? colors.primaryForeground + "cc" : colors.mutedForeground }]}>
+            <Text
+              style={[
+                styles.roleDesc,
+                { color: role === r ? colors.primaryForeground + "cc" : colors.mutedForeground, textAlign: "center" },
+              ]}
+            >
               {r === "senior" ? "Join activities\nyou love" : "Share your time\nand skills"}
             </Text>
           </Pressable>
@@ -207,12 +241,23 @@ function RoleStep({ role, setRole, colors }: { role: UserRole; setRole: (r: User
   );
 }
 
-function InterestsStep({ selected, onToggle, colors }: { selected: string[]; onToggle: (id: string) => void; colors: any }) {
+function InterestsStep({
+  selected,
+  onToggle,
+  colors,
+}: {
+  selected: string[];
+  onToggle: (id: string) => void;
+  colors: any;
+}) {
   return (
     <View style={styles.stepContent}>
       <Text style={[styles.stepTitle, { color: colors.foreground }]}>What do you enjoy?</Text>
       <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
         Pick 3 to 5 interests. You'll see Circles matching your choices.
+      </Text>
+      <Text style={[styles.multiHint, { color: colors.mutedForeground }]}>
+        You can tap more than one option
       </Text>
       <View style={styles.tilesGrid}>
         {INTERESTS.map((interest) => (
@@ -231,7 +276,15 @@ function InterestsStep({ selected, onToggle, colors }: { selected: string[]; onT
   );
 }
 
-function AvailabilityStep({ selected, onToggle, colors }: { selected: string[]; onToggle: (s: string) => void; colors: any }) {
+function AvailabilityStep({
+  selected,
+  onToggle,
+  colors,
+}: {
+  selected: string[];
+  onToggle: (s: string) => void;
+  colors: any;
+}) {
   const slots = [
     { id: "morning", label: "Morning", sub: "Before noon", icon: "sunny" },
     { id: "afternoon", label: "Afternoon", sub: "12pm – 5pm", icon: "partly-sunny" },
@@ -241,7 +294,10 @@ function AvailabilityStep({ selected, onToggle, colors }: { selected: string[]; 
     <View style={styles.stepContent}>
       <Text style={[styles.stepTitle, { color: colors.foreground }]}>When are you free?</Text>
       <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
-        Choose your typical availability. You can always join any Circle, regardless.
+        Tap all the times that work for you — you can always change this later.
+      </Text>
+      <Text style={[styles.multiHint, { color: colors.mutedForeground }]}>
+        You can tap more than one option
       </Text>
       <View style={styles.slotList}>
         {slots.map((s) => {
@@ -252,15 +308,25 @@ function AvailabilityStep({ selected, onToggle, colors }: { selected: string[]; 
               onPress={() => onToggle(s.id)}
               style={[
                 styles.slotCard,
-                { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border },
+                {
+                  backgroundColor: active ? colors.primary : colors.card,
+                  borderColor: active ? colors.primary : colors.border,
+                },
               ]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: active }}
             >
+              <View style={[styles.slotCheck, { borderColor: active ? colors.primaryForeground : colors.border, backgroundColor: active ? colors.primaryForeground : "transparent" }]}>
+                {active && <Ionicons name="checkmark" size={16} color={colors.primary} />}
+              </View>
               <Ionicons name={s.icon as any} size={28} color={active ? colors.primaryForeground : colors.primary} />
-              <View>
-                <Text style={[styles.slotLabel, { color: active ? colors.primaryForeground : colors.foreground }]}>{s.label}</Text>
-                <Text style={[styles.slotSub, { color: active ? colors.primaryForeground + "bb" : colors.mutedForeground }]}>{s.sub}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.slotLabel, { color: active ? colors.primaryForeground : colors.foreground }]}>
+                  {s.label}
+                </Text>
+                <Text style={[styles.slotSub, { color: active ? colors.primaryForeground + "bb" : colors.mutedForeground }]}>
+                  {s.sub}
+                </Text>
               </View>
             </Pressable>
           );
@@ -271,8 +337,20 @@ function AvailabilityStep({ selected, onToggle, colors }: { selected: string[]; 
 }
 
 function ProfileStep({
-  name, setName, bio, setBio, colors, role,
-}: { name: string; setName: (s: string) => void; bio: string; setBio: (s: string) => void; colors: any; role: UserRole }) {
+  name,
+  setName,
+  bio,
+  setBio,
+  colors,
+  role,
+}: {
+  name: string;
+  setName: (s: string) => void;
+  bio: string;
+  setBio: (s: string) => void;
+  colors: any;
+  role: UserRole;
+}) {
   return (
     <View style={styles.stepContent}>
       <Text style={[styles.stepTitle, { color: colors.foreground }]}>Your Profile</Text>
@@ -280,22 +358,33 @@ function ProfileStep({
         Tell us a little about yourself. Other Circle members will see this.
       </Text>
       <View style={styles.form}>
-        <Text style={[styles.label, { color: colors.foreground }]}>Your name *</Text>
+        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Your name *</Text>
         <TextInput
           value={name}
           onChangeText={setName}
-          style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+          style={[
+            styles.input,
+            { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground },
+          ]}
           placeholder="e.g. Margaret"
           placeholderTextColor={colors.mutedForeground}
           returnKeyType="next"
           accessibilityLabel="Your name"
         />
-        <Text style={[styles.label, { color: colors.foreground }]}>Short bio (optional)</Text>
+        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Short bio (optional)</Text>
         <TextInput
           value={bio}
           onChangeText={setBio}
-          style={[styles.input, styles.bioInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
-          placeholder={role === "senior" ? "e.g. Retired teacher, love gardening and puzzles" : "e.g. Nursing student who loves board games"}
+          style={[
+            styles.input,
+            styles.bioInput,
+            { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground },
+          ]}
+          placeholder={
+            role === "senior"
+              ? "e.g. Retired teacher, love gardening and puzzles"
+              : "e.g. Nursing student who loves board games"
+          }
           placeholderTextColor={colors.mutedForeground}
           multiline
           numberOfLines={3}
@@ -306,7 +395,15 @@ function ProfileStep({
   );
 }
 
-function EduStep({ email, setEmail, colors }: { email: string; setEmail: (s: string) => void; colors: any }) {
+function EduStep({
+  email,
+  setEmail,
+  colors,
+}: {
+  email: string;
+  setEmail: (s: string) => void;
+  colors: any;
+}) {
   return (
     <View style={styles.stepContent}>
       <View style={[styles.verifiedBanner, { backgroundColor: colors.primary + "18" }]}>
@@ -316,11 +413,14 @@ function EduStep({ email, setEmail, colors }: { email: string; setEmail: (s: str
       <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
         We verify students with their university email. Your verification badge builds trust with seniors.
       </Text>
-      <Text style={[styles.label, { color: colors.foreground }]}>Your .edu email</Text>
+      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Your .edu email</Text>
       <TextInput
         value={email}
         onChangeText={setEmail}
-        style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+        style={[
+          styles.input,
+          { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground },
+        ]}
         placeholder="yourname@university.edu"
         placeholderTextColor={colors.mutedForeground}
         keyboardType="email-address"
@@ -340,15 +440,18 @@ const styles = StyleSheet.create({
   progressWrap: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
     marginBottom: 32,
   },
   backBtn: {
-    width: 44,
-    height: 44,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 2,
+    paddingRight: 4,
+    minHeight: 44,
+    minWidth: 70,
   },
+  backLabel: { fontSize: 17, fontWeight: "600" },
   progressTrack: {
     flex: 1,
     height: 6,
@@ -361,7 +464,12 @@ const styles = StyleSheet.create({
   },
   stepContent: { flex: 1, gap: 0 },
   stepTitle: { fontSize: 30, fontWeight: "800", lineHeight: 38, marginBottom: 10 },
-  stepSub: { fontSize: 17, lineHeight: 26, marginBottom: 28 },
+  stepSub: { fontSize: 17, lineHeight: 26, marginBottom: 8 },
+  multiHint: {
+    fontSize: 14,
+    fontStyle: "italic",
+    marginBottom: 16,
+  },
   roleCards: { flexDirection: "row", gap: 14, marginBottom: 20 },
   roleCard: {
     flex: 1,
@@ -374,7 +482,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   roleLabel: { fontSize: 18, fontWeight: "700" },
-  roleDesc: { fontSize: 14, textAlign: "center", lineHeight: 20 },
+  roleDesc: { fontSize: 14, lineHeight: 20 },
   tilesGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -387,16 +495,24 @@ const styles = StyleSheet.create({
   slotCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 14,
     padding: 20,
     borderRadius: 18,
     borderWidth: 2,
     minHeight: 76,
   },
+  slotCheck: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   slotLabel: { fontSize: 20, fontWeight: "700" },
   slotSub: { fontSize: 14, marginTop: 2 },
-  form: { gap: 6, marginBottom: 10 },
-  label: { fontSize: 17, fontWeight: "600", marginTop: 14, marginBottom: 6 },
+  form: { gap: 0, marginBottom: 10 },
+  fieldLabel: { fontSize: 17, fontWeight: "600", marginTop: 14, marginBottom: 8 },
   input: {
     borderWidth: 1.5,
     borderRadius: 14,

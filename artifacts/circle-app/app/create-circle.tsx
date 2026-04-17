@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -41,19 +42,30 @@ export default function CreateCircleScreen() {
   const [time, setTime] = useState("");
   const [location, setLocation] = useState("");
   const [isVirtual, setIsVirtual] = useState(false);
-  const [maxParticipants, setMaxParticipants] = useState("8");
+  const [maxParticipants, setMaxParticipants] = useState(8);
+  const [volunteerMinimum, setVolunteerMinimum] = useState(0);
   const [isGroupSession, setIsGroupSession] = useState(true);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const handleCreate = () => {
-    if (!title.trim()) { Alert.alert("Missing title", "Please give your Circle a title."); return; }
-    if (!description.trim()) { Alert.alert("Missing description", "Add a short description."); return; }
-    if (!date.trim()) { Alert.alert("Missing date", "Enter a date for this Circle."); return; }
-    if (!time.trim()) { Alert.alert("Missing time", "Enter a start time."); return; }
-    if (!isVirtual && !location.trim()) { Alert.alert("Missing location", "Add a location or enable Virtual."); return; }
+  const validate = () => {
+    if (!title.trim()) { Alert.alert("Missing title", "Please give your Circle a title."); return false; }
+    if (!description.trim()) { Alert.alert("Missing description", "Add a short description."); return false; }
+    if (!date.trim()) { Alert.alert("Missing date", "Enter a date for this Circle."); return false; }
+    if (!time.trim()) { Alert.alert("Missing time", "Enter a start time."); return false; }
+    if (!isVirtual && !location.trim()) { Alert.alert("Missing location", "Add a location or enable Virtual."); return false; }
+    return true;
+  };
 
+  const handleCreatePress = () => {
+    if (!validate()) return;
+    setShowConfirm(true);
+  };
+
+  const confirmCreate = () => {
+    setShowConfirm(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     createCircle({
       title: title.trim(),
@@ -64,13 +76,13 @@ export default function CreateCircleScreen() {
       time,
       location: isVirtual ? "Virtual" : location.trim(),
       isVirtual,
-      maxParticipants: parseInt(maxParticipants) || 8,
+      maxParticipants,
+      volunteerMinimum,
       hostId: user?.id ?? "me",
       hostName: user?.name ?? "You",
       hostRole: user?.role ?? "senior",
       isGroupSession,
     });
-
     Alert.alert(
       "Circle Created!",
       `"${title}" has been created. You've been added as the host.`,
@@ -85,11 +97,17 @@ export default function CreateCircleScreen() {
     >
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 8, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.closeBtn} accessibilityLabel="Cancel">
-          <Ionicons name="close" size={28} color={colors.foreground} />
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+        >
+          <Ionicons name="chevron-back" size={26} color={colors.foreground} />
+          <Text style={[styles.backLabel, { color: colors.foreground }]}>Back</Text>
         </Pressable>
         <Text style={[styles.headerTitle, { color: colors.foreground }]}>Create a Circle</Text>
-        <View style={{ width: 44 }} />
+        <View style={{ width: 80 }} />
       </View>
 
       <ScrollView
@@ -125,11 +143,16 @@ export default function CreateCircleScreen() {
             {TAGS.map((t) => (
               <Pressable
                 key={t.id}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTag(t.id); }}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setTag(t.id);
+                }}
                 style={[
                   styles.tagChip,
                   { backgroundColor: tag === t.id ? colors.primary : colors.card, borderColor: tag === t.id ? colors.primary : colors.border },
                 ]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: tag === t.id }}
               >
                 <Text style={[styles.tagChipText, { color: tag === t.id ? colors.primaryForeground : colors.foreground }]}>
                   {t.label}
@@ -194,8 +217,8 @@ export default function CreateCircleScreen() {
               value={isGroupSession}
               onValueChange={(v) => {
                 setIsGroupSession(v);
-                if (!v) setMaxParticipants("1");
-                else setMaxParticipants("8");
+                if (!v) setMaxParticipants(1);
+                else setMaxParticipants(8);
               }}
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor={colors.card}
@@ -205,21 +228,34 @@ export default function CreateCircleScreen() {
 
         {isGroupSession && (
           <Field label="Max Participants" colors={colors}>
-            <TextInput
+            <CounterField
               value={maxParticipants}
-              onChangeText={setMaxParticipants}
-              style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
-              keyboardType="number-pad"
-              placeholder="8"
-              placeholderTextColor={colors.mutedForeground}
+              min={2}
+              max={50}
+              onChange={setMaxParticipants}
+              colors={colors}
             />
           </Field>
         )}
+
+        {/* Volunteer Minimum */}
+        <Field label="How many student volunteers do you need?" colors={colors}>
+          <CounterField
+            value={volunteerMinimum}
+            min={0}
+            max={20}
+            onChange={setVolunteerMinimum}
+            colors={colors}
+          />
+          <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+            Set to 0 if this is a senior-only Circle or if any number of students is welcome
+          </Text>
+        </Field>
       </ScrollView>
 
       <View style={[styles.actionBar, { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: bottomPad + 16 }]}>
         <Pressable
-          onPress={handleCreate}
+          onPress={handleCreatePress}
           style={({ pressed }) => [styles.createBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
           accessibilityRole="button"
           accessibilityLabel="Create Circle"
@@ -227,7 +263,86 @@ export default function CreateCircleScreen() {
           <Text style={[styles.createBtnText, { color: colors.primaryForeground }]}>Create Circle</Text>
         </Pressable>
       </View>
+
+      {/* Confirmation Modal */}
+      <Modal visible={showConfirm} transparent animationType="fade" onRequestClose={() => setShowConfirm(false)}>
+        <View style={styles.overlay}>
+          <View style={[styles.confirmCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.confirmTitle, { color: colors.foreground }]}>Create this Circle?</Text>
+            <Text style={[styles.confirmMsg, { color: colors.mutedForeground }]}>
+              {`"${title}" — ${date} at ${time}. You'll be listed as the host.`}
+            </Text>
+            <Pressable
+              onPress={confirmCreate}
+              style={({ pressed }) => [styles.confirmBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Yes, create Circle"
+            >
+              <Text style={[styles.confirmBtnText, { color: colors.primaryForeground }]}>Yes, create Circle</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setShowConfirm(false)}
+              style={({ pressed }) => [styles.confirmBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.85 : 1 }]}
+              accessibilityRole="button"
+              accessibilityLabel="No, go back and edit"
+            >
+              <Text style={[styles.confirmBtnText, { color: colors.foreground }]}>No, go back and edit</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
+  );
+}
+
+function CounterField({
+  value,
+  min,
+  max,
+  onChange,
+  colors,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+  colors: any;
+}) {
+  const decrement = () => {
+    if (value > min) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      onChange(value - 1);
+    }
+  };
+  const increment = () => {
+    if (value < max) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      onChange(value + 1);
+    }
+  };
+
+  return (
+    <View style={[styles.counter, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Pressable
+        onPress={decrement}
+        style={[styles.counterBtn, { backgroundColor: value <= min ? colors.muted : colors.secondary }]}
+        disabled={value <= min}
+        accessibilityLabel="Decrease"
+        accessibilityRole="button"
+      >
+        <Ionicons name="remove" size={24} color={value <= min ? colors.mutedForeground : colors.foreground} />
+      </Pressable>
+      <Text style={[styles.counterValue, { color: colors.foreground }]}>{value}</Text>
+      <Pressable
+        onPress={increment}
+        style={[styles.counterBtn, { backgroundColor: value >= max ? colors.muted : colors.secondary }]}
+        disabled={value >= max}
+        accessibilityLabel="Increase"
+        accessibilityRole="button"
+      >
+        <Ionicons name="add" size={24} color={value >= max ? colors.mutedForeground : colors.foreground} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -250,11 +365,18 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     borderBottomWidth: 1,
   },
-  closeBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  backBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: 48,
+    minWidth: 80,
+  },
+  backLabel: { fontSize: 17, fontWeight: "600" },
   headerTitle: { fontSize: 20, fontWeight: "700" },
   form: { paddingHorizontal: 22, paddingTop: 20, gap: 4 },
   field: { marginBottom: 18 },
-  fieldLabel: { fontSize: 17, fontWeight: "600", marginBottom: 8 },
+  fieldLabel: { fontSize: 17, fontWeight: "600", marginBottom: 8, lineHeight: 24 },
   input: {
     borderWidth: 1.5,
     borderRadius: 14,
@@ -277,6 +399,32 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   toggleLabel: { fontSize: 17, fontWeight: "500" },
+  counter: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 16,
+    borderWidth: 1.5,
+    overflow: "hidden",
+    minHeight: 60,
+  },
+  counterBtn: {
+    width: 64,
+    height: 60,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  counterValue: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: 26,
+    fontWeight: "700",
+  },
+  helperText: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 8,
+    fontStyle: "italic",
+  },
   actionBar: {
     position: "absolute",
     bottom: 0,
@@ -288,4 +436,22 @@ const styles = StyleSheet.create({
   },
   createBtn: { minHeight: 62, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   createBtnText: { fontSize: 20, fontWeight: "700" },
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+  },
+  confirmCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 28,
+    width: "100%",
+    gap: 14,
+  },
+  confirmTitle: { fontSize: 22, fontWeight: "800" },
+  confirmMsg: { fontSize: 17, lineHeight: 26 },
+  confirmBtn: { minHeight: 60, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  confirmBtnText: { fontSize: 18, fontWeight: "700" },
 });

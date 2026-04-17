@@ -14,9 +14,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
-import { Circle } from "@/contexts/AppContext";
 import { CircleCard } from "@/components/CircleCard";
 import { HelpButton } from "@/components/HelpButton";
+import { TabTooltip } from "@/components/TabTooltip";
+import { AttendancePrompt } from "@/components/AttendancePrompt";
 
 const FILTER_OPTIONS = [
   { id: "all", label: "All" },
@@ -37,6 +38,12 @@ export default function HomeScreen() {
   const [activeFilter, setActiveFilter] = useState("all");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const isStudent = user?.role === "student";
+
+  const feedTitle = isStudent ? "Circles That Need You" : "Activities Near You";
+  const feedSubtitle = isStudent
+    ? "Find Circles where seniors need a volunteer"
+    : "Tap any Circle to learn more and sign up";
 
   const filtered = activeFilter === "all"
     ? circles
@@ -46,15 +53,18 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <TabTooltip
+        tooltipId="home"
+        title="Welcome to your activity feed"
+        message="Each card is an upcoming Circle — a small group activity led by a student volunteer. Tap any card to read more and sign up."
+      />
+      <AttendancePrompt />
+
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 14, borderBottomColor: colors.border }]}>
-        <View>
-          <Text style={[styles.greeting, { color: colors.mutedForeground }]}>
-            Good {getTimeGreeting()},
-          </Text>
-          <Text style={[styles.userName, { color: colors.foreground }]}>
-            {user?.name ?? "Friend"}
-          </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.feedTitle, { color: colors.foreground }]}>{feedTitle}</Text>
+          <Text style={[styles.feedSubtitle, { color: colors.mutedForeground }]}>{feedSubtitle}</Text>
         </View>
         <Pressable
           onPress={() => router.push("/create-circle")}
@@ -70,7 +80,7 @@ export default function HomeScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.filtersContainer, { paddingHorizontal: 18 }]}
+        contentContainerStyle={styles.filtersContainer}
         style={{ maxHeight: 60 }}
       >
         {FILTER_OPTIONS.map((f) => {
@@ -105,6 +115,7 @@ export default function HomeScreen() {
           <CircleCard
             circle={item}
             isJoined={isJoined(item.id)}
+            viewerRole={user?.role}
             onPress={() => router.push({ pathname: "/circle/[id]", params: { id: item.id } })}
           />
         )}
@@ -128,36 +139,32 @@ export default function HomeScreen() {
   );
 }
 
-function getTimeGreeting() {
-  const h = new Date().getHours();
-  if (h < 12) return "morning";
-  if (h < 17) return "afternoon";
-  return "evening";
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     paddingHorizontal: 22,
-    paddingBottom: 16,
+    paddingBottom: 14,
     borderBottomWidth: 1,
+    gap: 12,
   },
-  greeting: { fontSize: 15, fontWeight: "500", marginBottom: 2 },
-  userName: { fontSize: 26, fontWeight: "800" },
+  feedTitle: { fontSize: 24, fontWeight: "800", lineHeight: 30 },
+  feedSubtitle: { fontSize: 14, lineHeight: 20, marginTop: 3 },
   createBtn: {
     width: 48,
     height: 48,
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
+    marginTop: 2,
   },
   filtersContainer: {
     flexDirection: "row",
     gap: 10,
     paddingVertical: 12,
+    paddingHorizontal: 18,
     alignItems: "center",
   },
   filterPill: {

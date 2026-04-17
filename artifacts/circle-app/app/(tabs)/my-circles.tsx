@@ -13,17 +13,24 @@ import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
 import { CircleCard } from "@/components/CircleCard";
 import { HelpButton } from "@/components/HelpButton";
+import { TabTooltip } from "@/components/TabTooltip";
 
 export default function MyCirclesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { getJoinedCircles } = useApp();
+  const { getJoinedCircles, user } = useApp();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const joined = getJoinedCircles();
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <TabTooltip
+        tooltipId="my-circles"
+        title="Your Circles"
+        message="This is where you'll find every Circle you've joined. Tap any one to see details, chat with the group, or get location info."
+      />
+
       <View style={[styles.header, { paddingTop: topPad + 14, borderBottomColor: colors.border }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>My Circles</Text>
         <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
@@ -38,6 +45,7 @@ export default function MyCirclesScreen() {
           <CircleCard
             circle={item}
             isJoined
+            viewerRole={user?.role}
             onPress={() => router.push({ pathname: "/circle/[id]", params: { id: item.id } })}
           />
         )}

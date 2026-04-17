@@ -1,0 +1,43 @@
+1. Fix text alignment on signup screen:
+On the user type selection screen (Senior vs Student Volunteer), center-align the "Student Volunteer" label text so it matches the alignment of "Senior."
+2. Add Undo / Back confirmation throughout the app:
+Seniors reported frustration when accidentally tapping the wrong thing with no way to recover. Implement the following:
+
+Add a clearly visible "← Back" or "Undo" button on every screen where a user has taken an action (form pages, joining a Circle, creating a Circle, sending a message)
+On any destructive or committing action (joining, creating, canceling), show a confirmation modal: e.g., "Are you sure you want to join this Circle?" with a large "Yes, join" and a large "No, go back" button — both equally sized so neither looks like the "right" answer
+Never auto-navigate away from a page without giving the user a chance to undo
+
+3. Add contextual guidance for seniors throughout the app:
+Seniors may not know what is tappable or that multiple selections are allowed. Add the following:
+
+On any screen where multiple selections are allowed (such as availability/schedule picker), add a visible hint text directly below the section title that reads: "You can tap more than one option" in gray italicized text, smaller than the main text but clearly readable
+On the availability/schedule screen ("Where are you free?"), add a subtitle: "Tap all the times that work for you — you can always change this later"
+On any tile or card that is tappable, add a subtle rounded border highlight or checkmark that appears on tap so users know their selection registered
+On the Circle browse feed, add a one-line helper below the page title: "Tap any Circle to learn more and sign up"
+On the Circle detail page, add a short plain-language description of what joining means: "When you join, you'll be added to the group and sent a reminder before it starts"
+
+4. Add volunteer minimum field when creating a Circle:
+When a user creates a Circle, add a new field labeled: "How many student volunteers do you need?" with the following behavior:
+
+Minimum value: 0 (meaning no volunteers required, seniors can still run peer-to-peer Circles)
+No maximum cap
+Use a simple number input with a minus (−) and plus (+) button on either side rather than a text field, so seniors don't have to type a number
+Below the field, add helper text: "Set to 0 if this is a senior-only Circle or if any number of students is welcome"
+This volunteer count should display on the Circle card in the feed so students know where they are needed
+
+5. Differentiate the experience for seniors vs student volunteers:
+Make the following role-based changes throughout the app:
+For Seniors:
+
+Home feed title changes to: "Activities Near You"
+Circle cards show: "X students will be there to help" (based on volunteer minimum and current sign-ups)
+Add gentle tooltips on first visit to each tab (shown once, dismissible with a large "Got it" button)
+Creating a Circle is available but wrapped in a simple step-by-step guided flow (one field per screen instead of one long form)
+Joining a Circle shows a plain-language confirmation: "You're signing up for [Circle name] on [Day] at [Time]. A reminder will be sent to you the morning of."
+
+For Student Volunteers:
+
+Home feed title changes to: "Circles That Need You"
+Circle cards show: "X more volunteers needed" based on the minimum volunteer count vs current student sign-ups
+Before a student can join any Circle, show a one-screen commitment reminder: "Seniors are counting on you to show up. By joining, you're making a commitment to attend reliably." with a "I understand, join" button
+After each session date passes, prompt the student with: "Did you attend [Circle name]?" with a simple Yes / No — this begins building a reliability record for future trust features

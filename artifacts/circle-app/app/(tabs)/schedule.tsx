@@ -3,8 +3,8 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  Alert,
   FlatList,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -16,6 +16,7 @@ import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
 import { Circle } from "@/contexts/AppContext";
 import { HelpButton } from "@/components/HelpButton";
+import { TabTooltip } from "@/components/TabTooltip";
 
 function formatDateFull(dateStr: string) {
   const d = new Date(dateStr);
@@ -28,30 +29,27 @@ export default function ScheduleScreen() {
   const { getJoinedCircles, leaveCircle, user } = useApp();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
+  const [cancelTarget, setCancelTarget] = useState<Circle | null>(null);
+
   const joined = getJoinedCircles().sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
   );
 
-  const handleCancel = (circle: Circle) => {
-    Alert.alert(
-      "Cancel this Circle?",
-      `Are you sure you want to leave "${circle.title}"?`,
-      [
-        { text: "Keep It", style: "cancel" },
-        {
-          text: "Leave Circle",
-          style: "destructive",
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            leaveCircle(circle.id);
-          },
-        },
-      ],
-    );
+  const confirmCancel = () => {
+    if (!cancelTarget) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    leaveCircle(cancelTarget.id);
+    setCancelTarget(null);
   };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <TabTooltip
+        tooltipId="schedule"
+        title="Your upcoming sessions"
+        message="All your joined Circles appear here in date order. You can leave a Circle at any time — just tap the X button and confirm."
+      />
+
       <View style={[styles.header, { paddingTop: topPad + 14, borderBottomColor: colors.border }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>Schedule</Text>
         <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
@@ -66,7 +64,7 @@ export default function ScheduleScreen() {
           <ScheduleEntry
             circle={item}
             onPress={() => router.push({ pathname: "/circle/[id]", params: { id: item.id } })}
-            onCancel={() => handleCancel(item)}
+            onCancel={() => setCancelTarget(item)}
             colors={colors}
             isCreator={item.hostId === user?.id}
           />
@@ -86,6 +84,40 @@ export default function ScheduleScreen() {
         }
         showsVerticalScrollIndicator={false}
       />
+
+      {/* Cancel Confirmation Modal */}
+      <Modal
+        visible={cancelTarget !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCancelTarget(null)}
+      >
+        <View style={styles.overlay}>
+          <View style={[styles.confirmCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.confirmTitle, { color: colors.foreground }]}>Leave this Circle?</Text>
+            <Text style={[styles.confirmMsg, { color: colors.mutedForeground }]}>
+              {`You'll be removed from "${cancelTarget?.title ?? ""}". You can always rejoin later.`}
+            </Text>
+            <Pressable
+              onPress={() => setCancelTarget(null)}
+              style={({ pressed }) => [styles.confirmBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.85 : 1 }]}
+              accessibilityRole="button"
+              accessibilityLabel="No, keep my spot"
+            >
+              <Text style={[styles.confirmBtnText, { color: colors.foreground }]}>No, keep my spot</Text>
+            </Pressable>
+            <Pressable
+              onPress={confirmCancel}
+              style={({ pressed }) => [styles.confirmBtn, { backgroundColor: colors.destructive, opacity: pressed ? 0.85 : 1 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Yes, leave Circle"
+            >
+              <Text style={[styles.confirmBtnText, { color: colors.destructiveForeground }]}>Yes, leave Circle</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
       <HelpButton />
     </View>
   );
@@ -142,8 +174,9 @@ function ScheduleEntry({
         <Pressable
           onPress={onCancel}
           style={[styles.cancelBtn, { borderColor: colors.border }]}
-          accessibilityLabel={`Cancel ${circle.title}`}
+          accessibilityLabel={`Leave ${circle.title}`}
           accessibilityRole="button"
+          hitSlop={12}
         >
           <Ionicons name="close" size={18} color={colors.destructive} />
         </Pressable>
@@ -197,4 +230,27 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", paddingTop: 80, paddingHorizontal: 40, gap: 14 },
   emptyTitle: { fontSize: 22, fontWeight: "700" },
   emptyText: { fontSize: 17, textAlign: "center", lineHeight: 26 },
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+  },
+  confirmCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 28,
+    width: "100%",
+    gap: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  confirmTitle: { fontSize: 22, fontWeight: "800" },
+  confirmMsg: { fontSize: 17, lineHeight: 26 },
+  confirmBtn: { minHeight: 58, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  confirmBtnText: { fontSize: 18, fontWeight: "700" },
 });

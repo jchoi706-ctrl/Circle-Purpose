@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { useColors } from "@/hooks/useColors";
-import { Circle } from "@/contexts/AppContext";
+import { Circle, UserRole } from "@/contexts/AppContext";
 
 const TAG_COLORS: Record<string, string> = {
   arts: "#E8622A",
@@ -29,14 +29,27 @@ function formatDate(dateStr: string): string {
 interface Props {
   circle: Circle;
   isJoined?: boolean;
+  viewerRole?: UserRole;
   onPress: () => void;
 }
 
-export function CircleCard({ circle, isJoined, onPress }: Props) {
+export function CircleCard({ circle, isJoined, viewerRole, onPress }: Props) {
   const colors = useColors();
   const tagColor = TAG_COLORS[circle.tag] ?? colors.primary;
   const spotsLeft = circle.maxParticipants - circle.currentParticipants;
   const isFull = spotsLeft <= 0;
+
+  // Role-based volunteer info
+  const volunteersNeeded = Math.max(0, circle.volunteerMinimum - circle.studentParticipants);
+  const showVolunteerBadge = circle.volunteerMinimum > 0;
+
+  const volunteerLine = viewerRole === "student"
+    ? volunteersNeeded > 0
+      ? `${volunteersNeeded} more volunteer${volunteersNeeded === 1 ? "" : "s"} needed`
+      : "Volunteer spots filled"
+    : circle.volunteerMinimum > 0
+      ? `${circle.studentParticipants} student${circle.studentParticipants === 1 ? "" : "s"} will be there to help`
+      : null;
 
   return (
     <Pressable
@@ -51,20 +64,26 @@ export function CircleCard({ circle, isJoined, onPress }: Props) {
         },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${circle.title}, ${circle.activityType}, ${formatDate(circle.date)} at ${circle.time}`}
+      accessibilityLabel={`${circle.title}, ${circle.activityType}, ${formatDate(circle.date)} at ${circle.time}. Tap to learn more.`}
     >
       <View style={styles.header}>
         <View style={[styles.tag, { backgroundColor: tagColor + "22" }]}>
           <Text style={[styles.tagText, { color: tagColor }]}>{circle.activityType}</Text>
         </View>
         {isJoined && (
-          <View style={[styles.joinedBadge, { backgroundColor: colors.success }]}>
-            <Text style={styles.joinedBadgeText}>Joined</Text>
+          <View style={[styles.badge, { backgroundColor: colors.success }]}>
+            <Text style={styles.badgeText}>Joined</Text>
           </View>
         )}
         {isFull && !isJoined && (
-          <View style={[styles.joinedBadge, { backgroundColor: colors.muted }]}>
-            <Text style={[styles.joinedBadgeText, { color: colors.mutedForeground }]}>Full</Text>
+          <View style={[styles.badge, { backgroundColor: colors.muted }]}>
+            <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>Full</Text>
+          </View>
+        )}
+        {showVolunteerBadge && viewerRole === "student" && volunteersNeeded > 0 && (
+          <View style={[styles.badge, { backgroundColor: "#E8622A22" }]}>
+            <Ionicons name="alert-circle-outline" size={12} color={colors.primary} />
+            <Text style={[styles.badgeText, { color: colors.primary }]}>Needs you</Text>
           </View>
         )}
       </View>
@@ -103,17 +122,31 @@ export function CircleCard({ circle, isJoined, onPress }: Props) {
             {circle.currentParticipants}/{circle.maxParticipants} joined
           </Text>
         </View>
-        <View style={styles.metaRow}>
-          <Ionicons name="person-outline" size={14} color={colors.mutedForeground} />
-          <Text style={[styles.hostText, { color: colors.mutedForeground }]}>
-            {circle.hostName}
-          </Text>
-          {circle.hostRole === "student" && (
-            <View style={[styles.verifiedBadge, { backgroundColor: colors.primary + "22" }]}>
-              <Text style={[styles.verifiedText, { color: colors.primary }]}>Student</Text>
-            </View>
-          )}
-        </View>
+
+        {volunteerLine ? (
+          <View style={[styles.metaRow, { backgroundColor: volunteersNeeded > 0 ? colors.primary + "12" : colors.muted, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }]}>
+            <Ionicons
+              name={volunteersNeeded > 0 ? "school-outline" : "checkmark-circle-outline"}
+              size={13}
+              color={volunteersNeeded > 0 ? colors.primary : colors.success}
+            />
+            <Text style={[styles.volunteerText, { color: volunteersNeeded > 0 ? colors.primary : colors.mutedForeground }]}>
+              {volunteerLine}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.metaRow}>
+            <Ionicons name="person-outline" size={14} color={colors.mutedForeground} />
+            <Text style={[styles.hostText, { color: colors.mutedForeground }]}>
+              {circle.hostName}
+            </Text>
+            {circle.hostRole === "student" && (
+              <View style={[styles.verifiedBadge, { backgroundColor: colors.primary + "22" }]}>
+                <Text style={[styles.verifiedText, { color: colors.primary }]}>Student</Text>
+              </View>
+            )}
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -140,6 +173,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 10,
     gap: 8,
+    flexWrap: "wrap",
   },
   tag: {
     paddingHorizontal: 10,
@@ -150,12 +184,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
   },
-  joinedBadge: {
+  badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
-  joinedBadgeText: {
+  badgeText: {
     fontSize: 13,
     fontWeight: "600",
     color: "#fff",
@@ -190,6 +227,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
   },
   footerText: {
     fontSize: 14,
@@ -197,6 +236,10 @@ const styles = StyleSheet.create({
   },
   hostText: {
     fontSize: 13,
+  },
+  volunteerText: {
+    fontSize: 12,
+    fontWeight: "600",
   },
   verifiedBadge: {
     paddingHorizontal: 8,
