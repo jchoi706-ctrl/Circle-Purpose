@@ -30,6 +30,7 @@ export interface User {
   attendedCircles: string[];
   attendancePromptsSeen: string[];
   tooltipsSeen: string[];
+  lastSeenMessages: Record<string, number>;
 }
 
 export interface Circle {
