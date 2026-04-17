@@ -1,0 +1,24 @@
+Please make the following two specific fixes to the existing Circle app:
+1. Fix group chat to open as a new screen:
+Currently the group chat does not navigate properly. Fix the following:
+
+Tapping "Group Chat" or the chat button on any Circle detail page must navigate to a completely new dedicated chat screen for that Circle
+The chat screen should have its own header showing the Circle name at the top with a "← Back" button to return to the Circle detail page
+The chat screen should show the message history for that specific Circle, a scrollable message list, and a text input bar pinned to the bottom of the screen with a "Send" button
+Each message should show the sender's name, their role badge (Senior or Student), and a timestamp
+The chat screen should be its own route/page in the navigation stack — not a modal, not an inline expansion, not a drawer
+
+2. Fix the Report a Problem form on the Help screen:
+Currently tapping "Report a Problem" skips directly to a "Report Submitted" confirmation without letting the user actually write anything. Fix the following:
+
+Tapping "Report a Problem" should open a new screen or modal with an actual form before any submission happens
+The form should contain:
+
+A dropdown or set of large tap-to-select buttons for problem category: "Technical Issue," "Inappropriate Behavior," "I felt unsafe," "Something else"
+A large open text area labeled "Describe what happened" with placeholder text: "Tell us what went wrong. There is no wrong answer." — minimum visible height of 5 lines so seniors can clearly see it is a writing area
+A clearly labeled "Submit Report" button at the bottom
+A "Cancel — go back" button above or below the submit button, equally sized, so users don't feel trapped
+
+
+Only after tapping "Submit Report" should the app navigate to the "Report Submitted" confirmation screen
+The confirmation screen should say something warm and reassuring like: "Thank you for letting us know. We take every report seriously and will follow up if needed." with a large "Back to Home" button

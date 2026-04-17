@@ -10,7 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,24 +27,18 @@ function formatDateShort(dateStr: string) {
   return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
-function formatTime(ts: string) {
-  const d = new Date(ts);
-  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-}
 
 export default function CircleDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { circles, user, joinCircle, leaveCircle, sendMessage } = useApp();
+  const { circles, user, joinCircle, leaveCircle } = useApp();
 
   const [showJoinConfirm, setShowJoinConfirm] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showStudentCommitment, setShowStudentCommitment] = useState(false);
   const [guidelinesShown, setGuidelinesShown] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
-  const [messageText, setMessageText] = useState("");
-  const [chatOpen, setChatOpen] = useState(false);
 
   const circle = circles.find((c) => c.id === id);
   if (!circle) return null;
@@ -105,13 +99,6 @@ export default function CircleDetailScreen() {
     router.back();
   };
 
-  const handleSend = () => {
-    if (!messageText.trim()) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    sendMessage(circle.id, messageText.trim());
-    setMessageText("");
-  };
-
   // Confirmation screen after joining
   if (confirmed) {
     const confirmMsg = isStudent
@@ -133,7 +120,7 @@ export default function CircleDetailScreen() {
             </Text>
           </View>
           <Pressable
-            onPress={() => { setConfirmed(false); setChatOpen(true); }}
+            onPress={() => { setConfirmed(false); router.push({ pathname: "/chat/[id]", params: { id: circle.id } }); }}
             style={({ pressed }) => [styles.confirmBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
             accessibilityRole="button"
             accessibilityLabel="Open group chat"
@@ -287,56 +274,20 @@ export default function CircleDetailScreen() {
         {isJoined && (
           <View style={styles.section}>
             <Pressable
-              onPress={() => setChatOpen((o) => !o)}
-              style={[styles.chatToggle, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              onPress={() => router.push({ pathname: "/chat/[id]", params: { id: circle.id } })}
+              style={({ pressed }) => [
+                styles.chatToggle,
+                { backgroundColor: colors.secondary, borderColor: colors.primary + "55", opacity: pressed ? 0.85 : 1 },
+              ]}
               accessibilityRole="button"
-              accessibilityLabel={chatOpen ? "Close group chat" : "Open group chat"}
+              accessibilityLabel="Open group chat"
             >
               <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
               <Text style={[styles.chatToggleText, { color: colors.foreground }]}>
-                Group Chat ({circle.chatMessages.length})
+                Group Chat{circle.chatMessages.length > 0 ? ` (${circle.chatMessages.length})` : ""}
               </Text>
-              <Ionicons name={chatOpen ? "chevron-up" : "chevron-down"} size={20} color={colors.mutedForeground} />
+              <Ionicons name="chevron-forward" size={20} color={colors.mutedForeground} />
             </Pressable>
-
-            {chatOpen && (
-              <View style={[styles.chatBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                {circle.chatMessages.length === 0 && (
-                  <Text style={[styles.chatEmpty, { color: colors.mutedForeground }]}>
-                    No messages yet. Be the first to say hello!
-                  </Text>
-                )}
-                {circle.chatMessages.map((msg) => (
-                  <View key={msg.id} style={[styles.msgRow, { borderBottomColor: colors.border }]}>
-                    <Text style={[styles.msgSender, { color: colors.primary }]}>{msg.senderName}</Text>
-                    <Text style={[styles.msgText, { color: colors.foreground }]}>{msg.text}</Text>
-                    <Text style={[styles.msgTime, { color: colors.mutedForeground }]}>{formatTime(msg.timestamp)}</Text>
-                  </View>
-                ))}
-                <View style={[styles.chatInputRow, { borderTopColor: colors.border }]}>
-                  <TextInput
-                    value={messageText}
-                    onChangeText={setMessageText}
-                    style={[
-                      styles.chatInput,
-                      { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground },
-                    ]}
-                    placeholder="Type a message..."
-                    placeholderTextColor={colors.mutedForeground}
-                    returnKeyType="send"
-                    onSubmitEditing={handleSend}
-                  />
-                  <Pressable
-                    onPress={handleSend}
-                    style={[styles.sendBtn, { backgroundColor: colors.primary }]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Send message"
-                  >
-                    <Ionicons name="send" size={18} color={colors.primaryForeground} />
-                  </Pressable>
-                </View>
-              </View>
-            )}
           </View>
         )}
       </ScrollView>
