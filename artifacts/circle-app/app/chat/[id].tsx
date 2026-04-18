@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -33,10 +33,15 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { circles, user, sendMessage } = useApp();
+  const { circles, user, sendMessage, markMessagesRead } = useApp();
 
   const [messageText, setMessageText] = useState("");
   const listRef = useRef<FlatList>(null);
+
+  // Mark all messages read when this screen is opened
+  useEffect(() => {
+    if (id) markMessagesRead(id as string);
+  }, [id]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;

@@ -109,6 +109,7 @@ export default function OnboardingScreen() {
       attendedCircles: [],
       attendancePromptsSeen: [],
       tooltipsSeen: [],
+      lastSeenMessages: {},
     });
     router.replace("/(tabs)");
   };

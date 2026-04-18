@@ -5,10 +5,38 @@ import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import { Platform, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import { useApp } from "@/contexts/AppContext";
+
+function UnreadDot({ count }: { count: number }) {
+  const colors = useColors();
+  if (count === 0) return null;
+  return (
+    <View
+      style={{
+        position: "absolute",
+        top: -4,
+        right: -8,
+        minWidth: 18,
+        height: 18,
+        borderRadius: 9,
+        backgroundColor: colors.primary,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 4,
+        borderWidth: 2,
+        borderColor: colors.background,
+      }}
+    >
+      <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>
+        {count > 99 ? "99+" : count}
+      </Text>
+    </View>
+  );
+}
 
 function NativeTabLayout() {
   return (
@@ -21,9 +49,9 @@ function NativeTabLayout() {
         <Icon sf={{ default: "circle", selected: "circle.fill" }} />
         <Label>My Circles</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="schedule">
-        <Icon sf={{ default: "calendar", selected: "calendar.fill" }} />
-        <Label>Schedule</Label>
+      <NativeTabs.Trigger name="chats">
+        <Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} />
+        <Label>Chats</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person", selected: "person.fill" }} />
@@ -40,6 +68,8 @@ function ClassicTabLayout() {
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
   const insets = useSafeAreaInsets();
+  const { getTotalUnread } = useApp();
+  const unread = getTotalUnread();
 
   return (
     <Tabs
@@ -64,10 +94,7 @@ function ClassicTabLayout() {
             />
           ) : isWeb ? (
             <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
-              ]}
+              style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
             />
           ) : null,
       }}
@@ -97,15 +124,19 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="schedule"
+        name="chats"
         options={{
-          title: "Schedule",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="calendar" tintColor={color} size={24} />
-            ) : (
-              <Feather name="calendar" size={22} color={color} />
-            ),
+          title: "Chats",
+          tabBarIcon: ({ color }) => (
+            <View>
+              {isIOS ? (
+                <SymbolView name="bubble.left" tintColor={color} size={24} />
+              ) : (
+                <Ionicons name="chatbubble-ellipses-outline" size={22} color={color} />
+              )}
+              <UnreadDot count={unread} />
+            </View>
+          ),
         }}
       />
       <Tabs.Screen
@@ -119,6 +150,11 @@ function ClassicTabLayout() {
               <Feather name="user" size={22} color={color} />
             ),
         }}
+      />
+      {/* Hide old schedule tab — merged into My Circles */}
+      <Tabs.Screen
+        name="schedule"
+        options={{ href: null }}
       />
     </Tabs>
   );

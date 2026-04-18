@@ -270,6 +270,8 @@ interface AppContextType {
   markTooltipSeen: (tooltipId: string) => void;
   hasSeenTooltip: (tooltipId: string) => boolean;
   getPastJoinedCircles: () => Circle[];
+  markMessagesRead: (circleId: string) => void;
+  getTotalUnread: () => number;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -288,6 +290,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           // Migrate older users missing new fields
           if (!parsed.attendancePromptsSeen) parsed.attendancePromptsSeen = [];
           if (!parsed.tooltipsSeen) parsed.tooltipsSeen = [];
+          if (!parsed.lastSeenMessages) parsed.lastSeenMessages = {};
           setUser(parsed);
           setIsOnboarded(true);
         }
@@ -491,6 +494,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [user],
   );
 
+  const markMessagesRead = useCallback((circleId: string) => {
+    if (!user) return;
+    const circle = circles.find((c) => c.id === circleId);
+    if (!circle) return;
+    const count = circle.chatMessages.length;
+    setUser((prev) => {
+      if (!prev) return prev;
+      const current = prev.lastSeenMessages[circleId] ?? 0;
+      if (current >= count) return prev; // nothing new
+      const updated = {
+        ...prev,
+        lastSeenMessages: { ...prev.lastSeenMessages, [circleId]: count },
+      };
+      AsyncStorage.setItem("circle_user", JSON.stringify(updated));
+      return updated;
+    });
+  }, [user, circles]);
+
+  const getTotalUnread = useCallback(() => {
+    if (!user) return 0;
+    const lastSeen = user.lastSeenMessages ?? {};
+    return circles
+      .filter((c) => user.joinedCircles.includes(c.id))
+      .reduce((sum, c) => {
+        const seen = lastSeen[c.id] ?? 0;
+        return sum + Math.max(0, c.chatMessages.length - seen);
+      }, 0);
+  }, [user, circles]);
+
   return (
     <AppContext.Provider
       value={{
@@ -509,6 +541,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         markTooltipSeen,
         hasSeenTooltip,
         getPastJoinedCircles,
+        markMessagesRead,
+        getTotalUnread,
       }}
     >
       {children}
