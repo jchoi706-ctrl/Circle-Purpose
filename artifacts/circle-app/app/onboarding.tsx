@@ -16,10 +16,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
-import { INTERESTS, UserRole } from "@/contexts/AppContext";
+import { INTERESTS, LANGUAGES, UserRole } from "@/contexts/AppContext";
 import { InterestTile } from "@/components/InterestTile";
 
-type Step = "role" | "interests" | "availability" | "profile" | "edu";
+type Step = "role" | "interests" | "availability" | "languages" | "profile" | "edu";
 
 export default function OnboardingScreen() {
   const colors = useColors();
@@ -30,6 +30,7 @@ export default function OnboardingScreen() {
   const [role, setRole] = useState<UserRole>("senior");
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [availability, setAvailability] = useState<string[]>([]);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>(["English"]);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [eduEmail, setEduEmail] = useState("");
@@ -37,8 +38,8 @@ export default function OnboardingScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const steps: Step[] = role === "student"
-    ? ["role", "interests", "availability", "profile", "edu"]
-    : ["role", "interests", "availability", "profile"];
+    ? ["role", "interests", "availability", "languages", "profile", "edu"]
+    : ["role", "interests", "availability", "languages", "profile"];
   const stepIndex = steps.indexOf(step);
   const progress = (stepIndex + 1) / steps.length;
 
@@ -56,6 +57,13 @@ export default function OnboardingScreen() {
     );
   };
 
+  const toggleLanguage = (lang: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedLanguages((prev) =>
+      prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang],
+    );
+  };
+
   const nextStep = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (step === "role") { setStep("interests"); return; }
@@ -70,6 +78,14 @@ export default function OnboardingScreen() {
     if (step === "availability") {
       if (availability.length === 0) {
         Alert.alert("Set availability", "Choose at least one time slot.");
+        return;
+      }
+      setStep("languages");
+      return;
+    }
+    if (step === "languages") {
+      if (selectedLanguages.length === 0) {
+        Alert.alert("Select a language", "Please pick at least one language.");
         return;
       }
       setStep("profile");
@@ -102,6 +118,7 @@ export default function OnboardingScreen() {
       bio: bio.trim(),
       interests: selectedInterests,
       availability,
+      languages: selectedLanguages,
       isStudent: role === "student",
       eduEmail: role === "student" ? eduEmail : undefined,
       verified: role === "student",
@@ -110,6 +127,11 @@ export default function OnboardingScreen() {
       attendancePromptsSeen: [],
       tooltipsSeen: [],
       lastSeenMessages: {},
+      dismissedRecommendations: [],
+      credentials: [],
+      receivedReviews: [],
+      seniorConfirmationsGiven: {},
+      fontSizeLevel: "default",
     });
     router.replace("/(tabs)");
   };
@@ -159,6 +181,9 @@ export default function OnboardingScreen() {
         )}
         {step === "availability" && (
           <AvailabilityStep selected={availability} onToggle={toggleAvailability} colors={colors} />
+        )}
+        {step === "languages" && (
+          <LanguageStep selected={selectedLanguages} onToggle={toggleLanguage} colors={colors} />
         )}
         {step === "profile" && (
           <ProfileStep name={name} setName={setName} bio={bio} setBio={setBio} colors={colors} role={role} />
@@ -396,6 +421,54 @@ function ProfileStep({
   );
 }
 
+function LanguageStep({
+  selected,
+  onToggle,
+  colors,
+}: {
+  selected: string[];
+  onToggle: (lang: string) => void;
+  colors: any;
+}) {
+  return (
+    <View style={styles.stepContent}>
+      <Text style={[styles.stepTitle, { color: colors.foreground }]}>Languages you speak</Text>
+      <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
+        Tap all languages you speak. This helps people find Circles where they share a language.
+      </Text>
+      <Text style={[styles.multiHint, { color: colors.mutedForeground }]}>You can select more than one</Text>
+      <View style={styles.langGrid}>
+        {LANGUAGES.map((lang) => {
+          const active = selected.includes(lang);
+          return (
+            <Pressable
+              key={lang}
+              onPress={() => onToggle(lang)}
+              style={[
+                styles.langChip,
+                {
+                  backgroundColor: active ? colors.primary : colors.card,
+                  borderColor: active ? colors.primary : colors.border,
+                },
+              ]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: active }}
+            >
+              <Text style={[styles.langChipText, { color: active ? colors.primaryForeground : colors.foreground }]}>
+                {lang}
+              </Text>
+              {active && <Ionicons name="checkmark" size={16} color={colors.primaryForeground} />}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={[styles.counter, { color: colors.mutedForeground }]}>
+        {selected.length} selected
+      </Text>
+    </View>
+  );
+}
+
 function EduStep({
   email,
   setEmail,
@@ -492,6 +565,9 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   counter: { textAlign: "center", fontSize: 15, marginBottom: 20 },
+  langGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 14 },
+  langChip: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 20, borderWidth: 2, minHeight: 52 },
+  langChipText: { fontSize: 17, fontWeight: "600" },
   slotList: { gap: 14, marginBottom: 20 },
   slotCard: {
     flexDirection: "row",

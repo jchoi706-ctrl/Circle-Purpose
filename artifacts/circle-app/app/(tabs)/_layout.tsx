@@ -15,22 +15,13 @@ function UnreadDot({ count }: { count: number }) {
   const colors = useColors();
   if (count === 0) return null;
   return (
-    <View
-      style={{
-        position: "absolute",
-        top: -4,
-        right: -8,
-        minWidth: 18,
-        height: 18,
-        borderRadius: 9,
-        backgroundColor: colors.primary,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 4,
-        borderWidth: 2,
-        borderColor: colors.background,
-      }}
-    >
+    <View style={{
+      position: "absolute", top: -4, right: -8,
+      minWidth: 18, height: 18, borderRadius: 9,
+      backgroundColor: colors.primary,
+      alignItems: "center", justifyContent: "center",
+      paddingHorizontal: 4, borderWidth: 2, borderColor: colors.background,
+    }}>
       <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>
         {count > 99 ? "99+" : count}
       </Text>
@@ -43,7 +34,11 @@ function NativeTabLayout() {
     <NativeTabs>
       <NativeTabs.Trigger name="index">
         <Icon sf={{ default: "house", selected: "house.fill" }} />
-        <Label>Home</Label>
+        <Label>Circles</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="friends">
+        <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
+        <Label>Friends</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="my-circles">
         <Icon sf={{ default: "circle", selected: "circle.fill" }} />
@@ -67,7 +62,6 @@ function ClassicTabLayout() {
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
-  const insets = useSafeAreaInsets();
   const { getTotalUnread } = useApp();
   const unread = getTotalUnread();
 
@@ -86,29 +80,27 @@ function ClassicTabLayout() {
           ...(isWeb ? { height: 84 } : {}),
         },
         tabBarBackground: () =>
-          isIOS ? (
-            <BlurView
-              intensity={100}
-              tint={isDark ? "dark" : "light"}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
-            />
-          ) : null,
+          isIOS ? <BlurView intensity={100} tint={isDark ? "dark" : "light"} style={StyleSheet.absoluteFill} />
+          : isWeb ? <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
+          : null,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: "Circles",
           tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="house" tintColor={color} size={24} />
-            ) : (
-              <Feather name="home" size={22} color={color} />
-            ),
+            isIOS ? <SymbolView name="star.circle" tintColor={color} size={24} />
+            : <Ionicons name="star-outline" size={22} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="friends"
+        options={{
+          title: "Friends",
+          tabBarIcon: ({ color }) =>
+            isIOS ? <SymbolView name="person.2" tintColor={color} size={24} />
+            : <Ionicons name="people-outline" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -116,11 +108,8 @@ function ClassicTabLayout() {
         options={{
           title: "My Circles",
           tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="circle" tintColor={color} size={24} />
-            ) : (
-              <Ionicons name="people-circle-outline" size={24} color={color} />
-            ),
+            isIOS ? <SymbolView name="circle" tintColor={color} size={24} />
+            : <Ionicons name="people-circle-outline" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -129,11 +118,8 @@ function ClassicTabLayout() {
           title: "Chats",
           tabBarIcon: ({ color }) => (
             <View>
-              {isIOS ? (
-                <SymbolView name="bubble.left" tintColor={color} size={24} />
-              ) : (
-                <Ionicons name="chatbubble-ellipses-outline" size={22} color={color} />
-              )}
+              {isIOS ? <SymbolView name="bubble.left" tintColor={color} size={24} />
+              : <Ionicons name="chatbubble-ellipses-outline" size={22} color={color} />}
               <UnreadDot count={unread} />
             </View>
           ),
@@ -144,26 +130,17 @@ function ClassicTabLayout() {
         options={{
           title: "Profile",
           tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="person" tintColor={color} size={24} />
-            ) : (
-              <Feather name="user" size={22} color={color} />
-            ),
+            isIOS ? <SymbolView name="person" tintColor={color} size={24} />
+            : <Feather name="user" size={22} color={color} />,
         }}
       />
-      {/* Hide old schedule tab — merged into My Circles */}
-      <Tabs.Screen
-        name="schedule"
-        options={{ href: null }}
-      />
+      <Tabs.Screen name="schedule" options={{ href: null }} />
     </Tabs>
   );
 }
 
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout />;
-  }
+  if (isLiquidGlassAvailable()) return <NativeTabLayout />;
   return <ClassicTabLayout />;
 }
 
