@@ -1,13 +1,8 @@
 import { BlurView } from "expo-blur";
-import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
-import { SymbolView } from "expo-symbols";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Platform, StyleSheet, Text, View, useColorScheme } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
 
@@ -15,55 +10,21 @@ function UnreadDot({ count }: { count: number }) {
   const colors = useColors();
   if (count === 0) return null;
   return (
-    <View style={{
-      position: "absolute", top: -4, right: -8,
-      minWidth: 18, height: 18, borderRadius: 9,
-      backgroundColor: colors.primary,
-      alignItems: "center", justifyContent: "center",
-      paddingHorizontal: 4, borderWidth: 2, borderColor: colors.background,
-    }}>
-      <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>
-        {count > 99 ? "99+" : count}
-      </Text>
+    <View style={{ position: "absolute", top: -4, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: colors.background }}>
+      <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>{count > 99 ? "99+" : count}</Text>
     </View>
   );
 }
 
-function NativeTabLayout() {
-  return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "house", selected: "house.fill" }} />
-        <Label>Circles</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="friends">
-        <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
-        <Label>Friends</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="my-circles">
-        <Icon sf={{ default: "circle", selected: "circle.fill" }} />
-        <Label>My Circles</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="chats">
-        <Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} />
-        <Label>Chats</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile">
-        <Icon sf={{ default: "person", selected: "person.fill" }} />
-        <Label>Profile</Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
-  );
-}
-
-function ClassicTabLayout() {
+export default function TabLayout() {
   const colors = useColors();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
-  const { getTotalUnread } = useApp();
+  const { getTotalUnread, user } = useApp();
   const unread = getTotalUnread();
+  const isStudent = user?.role === "student";
 
   return (
     <Tabs
@@ -89,27 +50,22 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Circles",
-          tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="star.circle" tintColor={color} size={24} />
-            : <Ionicons name="star-outline" size={22} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="star-outline" size={22} color={color} />,
         }}
       />
       <Tabs.Screen
         name="friends"
         options={{
+          href: isStudent ? null : undefined,
           title: "Friends",
-          tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="person.2" tintColor={color} size={24} />
-            : <Ionicons name="people-outline" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="people-outline" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="my-circles"
         options={{
           title: "My Circles",
-          tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="circle" tintColor={color} size={24} />
-            : <Ionicons name="people-circle-outline" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="people-circle-outline" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -118,8 +74,7 @@ function ClassicTabLayout() {
           title: "Chats",
           tabBarIcon: ({ color }) => (
             <View>
-              {isIOS ? <SymbolView name="bubble.left" tintColor={color} size={24} />
-              : <Ionicons name="chatbubble-ellipses-outline" size={22} color={color} />}
+              <Ionicons name="chatbubble-ellipses-outline" size={22} color={color} />
               <UnreadDot count={unread} />
             </View>
           ),
@@ -129,19 +84,12 @@ function ClassicTabLayout() {
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="person" tintColor={color} size={24} />
-            : <Feather name="user" size={22} color={color} />,
+          tabBarIcon: ({ color }) => <Feather name="user" size={22} color={color} />,
         }}
       />
       <Tabs.Screen name="schedule" options={{ href: null }} />
     </Tabs>
   );
-}
-
-export default function TabLayout() {
-  if (isLiquidGlassAvailable()) return <NativeTabLayout />;
-  return <ClassicTabLayout />;
 }
 
 const styles = StyleSheet.create({});

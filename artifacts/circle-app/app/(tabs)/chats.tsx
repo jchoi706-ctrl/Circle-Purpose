@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
 import { Circle } from "@/contexts/AppContext";
+import { useFontScale } from "@/contexts/FontSizeContext";
 import { HelpButton } from "@/components/HelpButton";
 import { TabTooltip } from "@/components/TabTooltip";
 
@@ -45,6 +46,7 @@ export function getUnreadCount(circle: Circle, lastSeenMessages: Record<string, 
 export default function ChatsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const fs = useFontScale();
   const { getJoinedCircles, user } = useApp();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -60,8 +62,8 @@ export default function ChatsScreen() {
       />
 
       <View style={[styles.header, { paddingTop: topPad + 14, borderBottomColor: colors.border }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Chats</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        <Text style={[styles.title, { color: colors.foreground, fontSize: 24 * fs }]}>Chats</Text>
+        <Text style={[styles.subtitle, { color: colors.mutedForeground, fontSize: 14 * fs }]}>
           Your Circle group chats
         </Text>
       </View>
@@ -90,8 +92,8 @@ export default function ChatsScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <Ionicons name="chatbubble-ellipses-outline" size={64} color={colors.mutedForeground} />
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No chats yet</Text>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+            <Text style={[styles.emptyTitle, { color: colors.foreground, fontSize: 22 * fs }]}>No chats yet</Text>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground, fontSize: 16 * fs }]}>
               You haven't joined any Circles yet. Join one to start chatting.
             </Text>
             <Pressable
@@ -100,7 +102,7 @@ export default function ChatsScreen() {
               accessibilityRole="button"
               accessibilityLabel="Browse Circles"
             >
-              <Text style={[styles.emptyBtnText, { color: colors.primaryForeground }]}>
+              <Text style={[styles.emptyBtnText, { color: colors.primaryForeground, fontSize: 17 * fs }]}>
                 Browse Circles
               </Text>
             </Pressable>

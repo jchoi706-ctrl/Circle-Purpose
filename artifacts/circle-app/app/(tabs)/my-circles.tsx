@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
+import { useFontScale } from "@/contexts/FontSizeContext";
 import { Circle } from "@/contexts/AppContext";
 import { CircleCard } from "@/components/CircleCard";
 import { HelpButton } from "@/components/HelpButton";
@@ -27,6 +28,7 @@ function formatDateFull(dateStr: string) {
 export default function MyCirclesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const fs = useFontScale();
   const { getJoinedCircles, leaveCircle, user } = useApp();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -55,8 +57,8 @@ export default function MyCirclesScreen() {
       />
 
       <View style={[styles.header, { paddingTop: topPad + 14, borderBottomColor: colors.border }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>My Circles</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        <Text style={[styles.title, { color: colors.foreground, fontSize: 24 * fs }]}>My Circles</Text>
+        <Text style={[styles.subtitle, { color: colors.mutedForeground, fontSize: 14 * fs }]}>
           {joined.length} active {joined.length === 1 ? "Circle" : "Circles"}
         </Text>
       </View>

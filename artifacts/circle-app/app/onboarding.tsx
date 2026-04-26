@@ -430,6 +430,23 @@ function LanguageStep({
   onToggle: (lang: string) => void;
   colors: any;
 }) {
+  const [showOtherInput, setShowOtherInput] = useState(false);
+  const [customLangText, setCustomLangText] = useState("");
+
+  const standardLangs = LANGUAGES.filter((l) => l !== "Other");
+  const customLangs = selected.filter((l) => !LANGUAGES.includes(l));
+
+  const addCustomLang = () => {
+    const trimmed = customLangText.trim();
+    if (!trimmed) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!selected.includes(trimmed)) {
+      onToggle(trimmed);
+    }
+    setCustomLangText("");
+    setShowOtherInput(false);
+  };
+
   return (
     <View style={styles.stepContent}>
       <Text style={[styles.stepTitle, { color: colors.foreground }]}>Languages you speak</Text>
@@ -438,30 +455,74 @@ function LanguageStep({
       </Text>
       <Text style={[styles.multiHint, { color: colors.mutedForeground }]}>You can select more than one</Text>
       <View style={styles.langGrid}>
-        {LANGUAGES.map((lang) => {
+        {standardLangs.map((lang) => {
           const active = selected.includes(lang);
           return (
             <Pressable
               key={lang}
               onPress={() => onToggle(lang)}
-              style={[
-                styles.langChip,
-                {
-                  backgroundColor: active ? colors.primary : colors.card,
-                  borderColor: active ? colors.primary : colors.border,
-                },
-              ]}
+              style={[styles.langChip, { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border }]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: active }}
             >
-              <Text style={[styles.langChipText, { color: active ? colors.primaryForeground : colors.foreground }]}>
-                {lang}
-              </Text>
+              <Text style={[styles.langChipText, { color: active ? colors.primaryForeground : colors.foreground }]}>{lang}</Text>
               {active && <Ionicons name="checkmark" size={16} color={colors.primaryForeground} />}
             </Pressable>
           );
         })}
+
+        {/* Custom languages already added */}
+        {customLangs.map((lang) => (
+          <Pressable
+            key={lang}
+            onPress={() => onToggle(lang)}
+            style={[styles.langChip, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: true }}
+          >
+            <Text style={[styles.langChipText, { color: colors.primaryForeground }]}>{lang}</Text>
+            <Ionicons name="close" size={16} color={colors.primaryForeground} />
+          </Pressable>
+        ))}
+
+        {/* + Other button */}
+        <Pressable
+          onPress={() => setShowOtherInput((v) => !v)}
+          style={[styles.langChip, { backgroundColor: showOtherInput ? colors.secondary : colors.card, borderColor: showOtherInput ? colors.primary : colors.border, borderStyle: "dashed" }]}
+          accessibilityRole="button"
+          accessibilityLabel="Add another language"
+        >
+          <Ionicons name={showOtherInput ? "close" : "add"} size={18} color={colors.primary} />
+          <Text style={[styles.langChipText, { color: colors.primary }]}>Other</Text>
+        </Pressable>
       </View>
+
+      {/* Custom language text input */}
+      {showOtherInput && (
+        <View style={[styles.otherInputRow, { borderColor: colors.primary, backgroundColor: colors.card }]}>
+          <TextInput
+            value={customLangText}
+            onChangeText={setCustomLangText}
+            style={[styles.otherInput, { color: colors.foreground }]}
+            placeholder="Type the name of your language"
+            placeholderTextColor={colors.mutedForeground}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={addCustomLang}
+            accessibilityLabel="Enter language name"
+          />
+          <Pressable
+            onPress={addCustomLang}
+            style={[styles.otherAddBtn, { backgroundColor: customLangText.trim() ? colors.primary : colors.muted }]}
+            disabled={!customLangText.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Add this language"
+          >
+            <Text style={[styles.otherAddBtnText, { color: customLangText.trim() ? colors.primaryForeground : colors.mutedForeground }]}>Add</Text>
+          </Pressable>
+        </View>
+      )}
+
       <Text style={[styles.counter, { color: colors.mutedForeground }]}>
         {selected.length} selected
       </Text>
@@ -617,4 +678,17 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   nextBtnText: { fontSize: 20, fontWeight: "700" },
+  otherInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  otherInput: { flex: 1, fontSize: 17, minHeight: 44 },
+  otherAddBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  otherAddBtnText: { fontSize: 16, fontWeight: "700" },
 });

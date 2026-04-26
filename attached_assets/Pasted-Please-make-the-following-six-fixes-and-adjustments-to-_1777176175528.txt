@@ -1,0 +1,52 @@
+Please make the following six fixes and adjustments to the existing Circle app:
+1. Remove the Recommendations section, prioritize by interest instead:
+
+Remove the "Recommended for You" / "Based on your interests" horizontal scroll section from the Home feed entirely
+Instead, sort the main Circle feed so that Circles matching the user's selected interests/hobbies appear at the top of the list
+Below those, show all other Circles in chronological order
+Optionally add a subtle visual indicator (like a small tag or soft highlight) on Circles that match the user's interests so they know why those are showing first — but no separate section or carousel
+
+2. Make the font size setting actually change the text in the app:
+
+The Text Size setting in Account Settings currently does not affect the app — fix this so the setting actually applies globally
+When a user selects A (default), A (larger), or A (largest), every screen in the app must immediately reflect the new font size — not just the settings preview
+Use a global text scaling approach (such as a context provider or global style multiplier) so that all text components inherit the size setting
+Persist the choice so it stays applied after the user closes and reopens the app
+Test that the change is visible on Home feed, Circle detail pages, My Circles, Chats, and Profile — not just on the settings screen
+
+3. Add seed Circles in multiple languages:
+
+Currently the language filter shows no results when a non-English language is selected — add seed data so each major language has at least 2–3 example Circles
+Create seed Circles in: Spanish, Mandarin, Cantonese, Japanese, Korean, Tagalog, French, Portuguese, Arabic, and Hindi
+Each language-tagged Circle should be a realistic activity (e.g., "Spanish Conversation Hour," "Mandarin Tea & Chat," "Tagalog Storytelling Circle," "Korean Cooking Together")
+Tag each of these Circles with the appropriate language so they appear when that language filter is active
+Spread them across both Circles and Friends tabs so language diversity exists in both
+
+4. Add a custom text input when "Other" language is selected:
+
+In the language selection screen during onboarding and profile editing, when a user taps "Other," open a text input field where they can type the name of their language
+The text field should have placeholder text: "Type the name of your language"
+After they type and confirm, the custom language displays as a pill badge on their profile just like the predefined languages
+Allow users to add multiple custom languages if needed by tapping "Other" again
+
+5. Fix the join Circle button requiring two taps:
+
+Currently when a user taps "Yes, I understand — I want to join," nothing happens on the first tap and they have to tap it again for it to register
+Debug and fix this so the button works reliably on the very first tap
+Likely causes to check: state update timing issues, missing event handler binding, modal animation blocking the tap, or async function not awaiting properly
+After fixing, ensure the button gives immediate feedback (color change + haptic) on the first tap so users know it registered
+
+6. Restructure the Friends tab to be casual social meetups, and hide it from students:
+Make Friends tab clearly different from Circles tab:
+
+Friends tab should only contain casual, low-commitment social meetups — examples include: "Coffee at Strada," "Walk in Tilden Park," "Book chat at Pegasus Bookstore," "Tea and chat," "Sunday farmers market stroll"
+These activities never require student volunteers — volunteer minimum is always 0 and the field should not even appear when creating a Friends activity
+Visually distinguish Friends tab activities with: a warmer accent color, a "Casual" or "Social" badge on each card, and simpler card content (just title, location, date/time, who's going) — no volunteer count, no "students needed" text
+Update seed data so Friends tab has casual local-feeling activities (specific Berkeley spots like Strada, Pegasus, Berkeley Bowl, Tilden, Indian Rock) rather than structured help sessions
+
+Hide Friends tab from student volunteers:
+
+Student volunteers should not see the Friends tab at all in their bottom navigation
+Students see four tabs: Circles, My Circles, Chats, Profile
+Seniors see five tabs: Circles, Friends, My Circles, Chats, Profile
+Update the navigation logic so the tab bar renders conditionally based on the user's role

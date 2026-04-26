@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppProvider } from "@/contexts/AppContext";
+import { FontSizeProvider } from "@/contexts/FontSizeContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -41,18 +42,22 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AppProvider>
-            <GestureHandlerRootView style={{ flex: 1 }}>
-              <KeyboardProvider>
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name="index" options={{ headerShown: false }} />
-                  <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="circle/[id]" options={{ headerShown: false, presentation: "card" }} />
-                  <Stack.Screen name="chat/[id]" options={{ headerShown: false, presentation: "card" }} />
-                  <Stack.Screen name="create-circle" options={{ headerShown: false, presentation: "modal" }} />
-                </Stack>
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <FontSizeProvider>
+              <GestureHandlerRootView style={{ flex: 1 }}>
+                <KeyboardProvider>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="index" options={{ headerShown: false }} />
+                    <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="circle/[id]" options={{ headerShown: false, presentation: "card" }} />
+                    <Stack.Screen name="chat/[id]" options={{ headerShown: false, presentation: "card" }} />
+                    <Stack.Screen name="create-circle" options={{ headerShown: false, presentation: "modal" }} />
+                    <Stack.Screen name="hours-log" options={{ headerShown: false, presentation: "card" }} />
+                    <Stack.Screen name="font-size" options={{ headerShown: false, presentation: "card" }} />
+                  </Stack>
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </FontSizeProvider>
           </AppProvider>
         </QueryClientProvider>
       </ErrorBoundary>

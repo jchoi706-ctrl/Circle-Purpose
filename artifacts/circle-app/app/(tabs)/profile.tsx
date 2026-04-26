@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useApp, INTERESTS, Credential } from "@/contexts/AppContext";
+import { useFontScale } from "@/contexts/FontSizeContext";
 import { HelpButton } from "@/components/HelpButton";
 import { TabTooltip } from "@/components/TabTooltip";
 
@@ -115,6 +116,7 @@ function AddCredentialModal({ visible, onClose, onAdd, colors }: { visible: bool
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const fs = useFontScale();
   const { user, getJoinedCircles, circles, getVolunteerHours, getAttendanceHistory, addCredential, removeCredential } = useApp();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const [showAddCred, setShowAddCred] = useState(false);
@@ -168,7 +170,7 @@ export default function ProfileScreen() {
               {user.name.charAt(0).toUpperCase()}
             </Text>
           </View>
-          <Text style={[styles.name, { color: colors.foreground }]}>{user.name}</Text>
+          <Text style={[styles.name, { color: colors.foreground, fontSize: 26 * fs }]}>{user.name}</Text>
           <View style={[styles.roleBadge, { backgroundColor: isStudent ? colors.primary : colors.secondary }]}>
             <Ionicons name={isStudent ? "school" : "person"} size={14} color={isStudent ? colors.primaryForeground : colors.primary} />
             <Text style={[styles.roleText, { color: isStudent ? colors.primaryForeground : colors.primary }]}>
@@ -186,7 +188,7 @@ export default function ProfileScreen() {
               ))}
             </View>
           )}
-          {user.bio ? <Text style={[styles.bio, { color: colors.mutedForeground }]}>{user.bio}</Text> : null}
+          {user.bio ? <Text style={[styles.bio, { color: colors.mutedForeground, fontSize: 16 * fs }]}>{user.bio}</Text> : null}
         </View>
 
         {/* Stats */}
