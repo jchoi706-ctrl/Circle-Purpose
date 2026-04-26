@@ -74,7 +74,7 @@ export default function CirclesScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => router.push("/create-circle")}
+          onPress={() => router.push({ pathname: "/create-circle", params: { source: "circles" } })}
           style={[styles.addBtn, { backgroundColor: colors.primary }]}
           accessibilityRole="button" accessibilityLabel="Create a Circle"
         >

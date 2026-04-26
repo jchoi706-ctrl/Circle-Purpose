@@ -1,0 +1,46 @@
+Please make the following three fixes to the existing Circle app:
+1. Fix the Create Circle form so it actually creates a Circle:
+
+Currently filling out the Create Circle form and submitting does not actually create a new Circle — the form just closes or resets without saving anything
+Debug and fix the submission flow so that tapping the final "Create Circle" button:
+
+Actually saves the new Circle to the database/state
+Makes the new Circle immediately appear in the appropriate feed (Circles or Friends tab)
+Adds it to the creator's "My Circles" list
+Navigates the user to a confirmation screen: "Your Circle is created! [Circle name] is now live and others can join." with a large "View my Circle" button and a "Back to Home" button
+
+
+Likely causes to check: form submit handler not wired to the create function, state not being updated, missing API/database call, async submit not awaited, or the new Circle object missing required fields
+Make sure all fields entered in the form (title, description, date, time, location, language, tags, volunteer minimum, etc.) are correctly saved to the new Circle
+
+2. Actually add multi-language Circles to the Circles tab seed data:
+
+The previous request to add Circles in different languages did not result in any actually appearing in the Circles tab — fix this now
+Add the following seed Circles directly to the Circles tab (the volunteer-supported tab, not Friends):
+
+"Spanish Tech Help Session" — tagged Spanish, needs 2 student volunteers
+"Mandarin Tea & Conversation" — tagged Mandarin, needs 1 student volunteer
+"Cantonese Storytelling Hour" — tagged Cantonese, needs 1 student volunteer
+"Japanese Calligraphy Workshop" — tagged Japanese, needs 2 student volunteers
+"Korean Cooking Together" — tagged Korean, needs 2 student volunteers
+"Tagalog Memory Sharing Circle" — tagged Tagalog, needs 1 student volunteer
+"French Book Discussion" — tagged French, needs 1 student volunteer
+"Portuguese Music Afternoon" — tagged Portuguese, needs 1 student volunteer
+"Arabic Poetry Reading" — tagged Arabic, needs 1 student volunteer
+"Hindi Yoga and Chat" — tagged Hindi, needs 2 student volunteers
+
+
+Each Circle must have a real date, time, location (use Berkeley-area spots), description, and the correct language tag so the language filter actually returns results
+Verify after adding that selecting any of these languages in the filter on the Circles tab returns the matching Circle(s)
+
+3. Remove the "Does this activity need student volunteers?" toggle from the Create Circle form:
+
+Remove the toggle question entirely from the Create Circle form for both seniors and student volunteers
+Replace the routing logic so that the tab a Circle appears in is determined automatically:
+
+If the user is creating from the Circles tab → it goes to the Circles tab and the volunteer minimum field is shown
+If the user is creating from the Friends tab → it goes to the Friends tab and the volunteer minimum field does not appear at all (since Friends activities never need volunteers)
+
+
+Students only see the Circles tab so all Circles they create automatically go there
+This makes the form simpler and removes one decision point for seniors

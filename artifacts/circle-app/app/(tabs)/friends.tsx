@@ -120,7 +120,7 @@ export default function FriendsScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => router.push("/create-circle")}
+          onPress={() => router.push({ pathname: "/create-circle", params: { source: "friends" } })}
           style={[styles.addBtn, { backgroundColor: ACCENT }]}
           accessibilityRole="button" accessibilityLabel="Create a social gathering"
         >
