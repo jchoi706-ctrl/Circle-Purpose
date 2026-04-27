@@ -241,19 +241,6 @@ export default function CirclesScreen() {
         }
       />
 
-      {/* Floating Action Button */}
-      <View style={[styles.fabWrap, { bottom: bottomPad + 90 }]}>
-        <Pressable
-          onPress={handleCreatePress}
-          style={({ pressed }) => [styles.fabBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Create a Circle"
-        >
-          <Ionicons name="add" size={30} color={colors.primaryForeground} />
-        </Pressable>
-        <Text style={[styles.fabLabel, { color: colors.foreground, fontSize: 12 * fs }]}>Create</Text>
-      </View>
-
       <HelpButton />
     </View>
   );
@@ -288,8 +275,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", paddingTop: 60, gap: 10 },
   emptyText: { textAlign: "center", lineHeight: 24, fontWeight: "600" },
   emptyHint: { textAlign: "center", lineHeight: 20 },
-  // FAB
-  fabWrap: { position: "absolute", right: 22, alignItems: "center", gap: 4 },
+  // FAB (removed)
+  fabWrap: {},
   fabBtn: { width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center",
     shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 6 },
   fabLabel: { fontWeight: "700", textAlign: "center" },
