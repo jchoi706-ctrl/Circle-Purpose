@@ -20,31 +20,39 @@ import { useColors } from "@/hooks/useColors";
 import { useApp, LANGUAGES } from "@/contexts/AppContext";
 import { useFontScale } from "@/contexts/FontSizeContext";
 
+// Tags match the exact category pills in the Activities feed
 const TAGS = [
-  { id: "arts", label: "Arts" },
-  { id: "nature", label: "Nature" },
-  { id: "fitness", label: "Fitness" },
-  { id: "social", label: "Social" },
-  { id: "learning", label: "Learning" },
-  { id: "cooking", label: "Cooking" },
-  { id: "music", label: "Music" },
-  { id: "tech", label: "Tech Help" },
+  { id: "conversation", label: "Conversation & Tea" },
+  { id: "outdoors",     label: "Walks & Outdoors" },
+  { id: "games",        label: "Games & Puzzles" },
+  { id: "tech",         label: "Tech Help" },
+  { id: "cooking",      label: "Cooking & Food" },
+  { id: "arts",         label: "Arts & Crafts" },
+  { id: "music",        label: "Music" },
+  { id: "books",        label: "Books & Poetry" },
+  { id: "fitness",      label: "Fitness & Yoga" },
+  { id: "language",     label: "Language Exchange" },
+  { id: "spiritual",    label: "Spiritual & Meditation" },
 ];
+
+const VOLUNTEER_COLOR = "#5B8DD9";
+const CASUAL_COLOR    = "#F2A96A";
 
 export default function CreateCircleScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const fs = useFontScale();
   const { user, createCircle, circles } = useApp();
-  const { source } = useLocalSearchParams<{ source?: string }>();
+  useLocalSearchParams<{ source?: string }>();
 
-  // Determine tab from source param — friends source → casual, anything else → volunteer circle
-  const isForFriends = source === "friends";
-  const needsVolunteers = !isForFriends;
+  // Step 1 — ask what kind of activity
+  const [circleType, setCircleType] = useState<"casual" | "volunteers" | null>(null);
+  const needsVolunteers = circleType === "volunteers";
+  const accentColor = needsVolunteers ? VOLUNTEER_COLOR : CASUAL_COLOR;
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [tag, setTag] = useState("social");
+  const [tag, setTag] = useState("conversation");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [duration, setDuration] = useState(60);
@@ -53,7 +61,6 @@ export default function CreateCircleScreen() {
   const [isVirtual, setIsVirtual] = useState(false);
   const [maxParticipants, setMaxParticipants] = useState(8);
   const [volunteerMinimum, setVolunteerMinimum] = useState(2);
-  const [isGroupSession, setIsGroupSession] = useState(true);
   const [showConfirm, setShowConfirm] = useState(false);
 
   // Success state
@@ -61,22 +68,19 @@ export default function CreateCircleScreen() {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const creatingRef = useRef(false);
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const topPad    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   const validate = () => {
-    if (!title.trim()) { Alert.alert("Missing title", "Please give your Circle a title."); return false; }
+    if (!title.trim())       { Alert.alert("Missing title", "Please give your Circle a title."); return false; }
     if (!description.trim()) { Alert.alert("Missing description", "Add a short description."); return false; }
-    if (!date.trim()) { Alert.alert("Missing date", "Enter a date for this Circle. Format: YYYY-MM-DD"); return false; }
-    if (!time.trim()) { Alert.alert("Missing time", "Enter a start time. e.g. 10:00 AM"); return false; }
+    if (!date.trim())        { Alert.alert("Missing date", "Enter a date for this Circle. Format: YYYY-MM-DD"); return false; }
+    if (!time.trim())        { Alert.alert("Missing time", "Enter a start time. e.g. 10:00 AM"); return false; }
     if (!isVirtual && !location.trim()) { Alert.alert("Missing location", "Add a location or enable Virtual."); return false; }
     return true;
   };
 
-  const handleCreatePress = () => {
-    if (!validate()) return;
-    setShowConfirm(true);
-  };
+  const handleCreatePress = () => { if (!validate()) return; setShowConfirm(true); };
 
   const confirmCreate = () => {
     if (creatingRef.current) return;
@@ -86,11 +90,12 @@ export default function CreateCircleScreen() {
 
     const circleTitle = title.trim();
     const newId = `c_${Date.now()}`;
+    const tagLabel = TAGS.find((t) => t.id === tag)?.label ?? tag;
 
     createCircle({
       title: circleTitle,
       description: description.trim(),
-      activityType: TAGS.find((t) => t.id === tag)?.label ?? tag,
+      activityType: tagLabel,
       tag,
       date: date.trim(),
       time: time.trim(),
@@ -104,28 +109,22 @@ export default function CreateCircleScreen() {
       hostId: user?.id ?? "me",
       hostName: user?.name ?? "You",
       hostRole: user?.role ?? "senior",
-      isGroupSession,
+      isGroupSession: true,
     });
 
-    // Show success screen using the title we saved
     setCreatedTitle(circleTitle);
-    // Find the newly created circle by scanning after a tick
-    setTimeout(() => {
-      creatingRef.current = false;
-      setCreatedId(newId);
-    }, 50);
+    setTimeout(() => { creatingRef.current = false; setCreatedId(newId); }, 50);
   };
 
-  // ── Success Screen ────────────────────────────────────────────
+  // ── Success Screen ────────────────────────────────────────────────────────
   if (createdId !== null || createdTitle) {
-    // Find the actual created circle from state (newest c_ ID)
     const allIds = circles.map((c) => c.id);
-    const newest = allIds.filter((id) => id.startsWith("c_")).sort().reverse()[0];
+    const newest  = allIds.filter((id) => id.startsWith("c_")).sort().reverse()[0];
     const actualId = newest ?? createdId;
 
     return (
       <View style={[styles.successRoot, { backgroundColor: colors.background }]}>
-        <View style={[styles.successCard, { backgroundColor: colors.card, borderColor: colors.primary + "44" }]}>
+        <View style={[styles.successCard, { backgroundColor: colors.card, borderColor: accentColor + "55" }]}>
           <View style={[styles.successIcon, { backgroundColor: colors.success }]}>
             <Ionicons name="checkmark" size={44} color="#fff" />
           </View>
@@ -135,12 +134,12 @@ export default function CreateCircleScreen() {
           <Text style={[styles.successSub, { color: colors.mutedForeground, fontSize: 17 * fs }]}>
             {`"${createdTitle || title.trim()}" is now published. Others can see it and join.`}
           </Text>
-          <View style={[styles.successDetail, { backgroundColor: colors.secondary }]}>
-            <Ionicons name={needsVolunteers ? "star-outline" : "people-outline"} size={18} color={colors.primary} />
+          <View style={[styles.successDetail, { backgroundColor: accentColor + "18", borderColor: accentColor + "33", borderWidth: 1 }]}>
+            <Ionicons name={needsVolunteers ? "school-outline" : "people-outline"} size={18} color={accentColor} />
             <Text style={[styles.successDetailText, { color: colors.foreground, fontSize: 15 * fs }]}>
               {needsVolunteers
-                ? "Appears in the Circles tab — students can sign up to volunteer"
-                : "Appears in the Friends tab — a casual social gathering"}
+                ? "Appears under \"With Volunteers\" — students can sign up to help"
+                : "Appears under \"Casual Hangout\" — a relaxed social gathering"}
             </Text>
           </View>
           <Pressable
@@ -152,16 +151,14 @@ export default function CreateCircleScreen() {
               }
             }}
             style={({ pressed }) => [styles.successBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
-            accessibilityRole="button"
-            accessibilityLabel="View my Circle"
+            accessibilityRole="button" accessibilityLabel="View my Circle"
           >
             <Text style={[styles.successBtnText, { color: colors.primaryForeground, fontSize: 19 * fs }]}>View my Circle</Text>
           </Pressable>
           <Pressable
             onPress={() => router.replace("/(tabs)")}
             style={({ pressed }) => [styles.successBtnSecondary, { borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Back to Home"
+            accessibilityRole="button" accessibilityLabel="Back to Home"
           >
             <Text style={[styles.successBtnSecText, { color: colors.foreground, fontSize: 17 * fs }]}>Back to Home</Text>
           </Pressable>
@@ -170,6 +167,76 @@ export default function CreateCircleScreen() {
     );
   }
 
+  // ── Type Picker Step ──────────────────────────────────────────────────────
+  if (circleType === null) {
+    return (
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { paddingTop: topPad + 8, borderBottomColor: colors.border }]}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back" accessibilityRole="button">
+            <Ionicons name="chevron-back" size={26} color={colors.foreground} />
+            <Text style={[styles.backLabel, { color: colors.foreground, fontSize: 17 * fs }]}>Back</Text>
+          </Pressable>
+          <Text style={[styles.headerTitle, { color: colors.foreground, fontSize: 20 * fs }]}>Create a Circle</Text>
+          <View style={{ width: 80 }} />
+        </View>
+
+        <ScrollView contentContainerStyle={[styles.typePicker, { paddingBottom: bottomPad + 40 }]}>
+          <Text style={[styles.typePickerTitle, { color: colors.foreground, fontSize: 24 * fs }]}>
+            What kind of activity is this?
+          </Text>
+          <Text style={[styles.typePickerSub, { color: colors.mutedForeground, fontSize: 16 * fs }]}>
+            Choose one to get started. You can always host both kinds.
+          </Text>
+
+          {/* Casual option */}
+          <Pressable
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setCircleType("casual"); }}
+            style={({ pressed }) => [
+              styles.typeCard,
+              { backgroundColor: colors.card, borderColor: CASUAL_COLOR, borderLeftWidth: 5, borderLeftColor: CASUAL_COLOR, opacity: pressed ? 0.9 : 1 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Casual hangout"
+          >
+            <View style={[styles.typeIconWrap, { backgroundColor: CASUAL_COLOR + "18" }]}>
+              <Ionicons name="people-outline" size={32} color={CASUAL_COLOR} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.typeCardTitle, { color: colors.foreground, fontSize: 20 * fs }]}>Casual hangout</Text>
+              <Text style={[styles.typeCardSub, { color: colors.mutedForeground, fontSize: 15 * fs }]}>
+                Just for fun, no volunteers needed (like coffee, a walk, or a chat)
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={22} color={CASUAL_COLOR} />
+          </Pressable>
+
+          {/* Volunteers option */}
+          <Pressable
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setCircleType("volunteers"); }}
+            style={({ pressed }) => [
+              styles.typeCard,
+              { backgroundColor: colors.card, borderColor: VOLUNTEER_COLOR, borderLeftWidth: 5, borderLeftColor: VOLUNTEER_COLOR, opacity: pressed ? 0.9 : 1 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Activity with student volunteers"
+          >
+            <View style={[styles.typeIconWrap, { backgroundColor: VOLUNTEER_COLOR + "18" }]}>
+              <Ionicons name="school-outline" size={32} color={VOLUNTEER_COLOR} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.typeCardTitle, { color: colors.foreground, fontSize: 20 * fs }]}>Activity with student volunteers</Text>
+              <Text style={[styles.typeCardSub, { color: colors.mutedForeground, fontSize: 15 * fs }]}>
+                You'd like student volunteers to help out or join in
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={22} color={VOLUNTEER_COLOR} />
+          </Pressable>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // ── Main Form ─────────────────────────────────────────────────────────────
   return (
     <KeyboardAvoidingView
       style={[styles.root, { backgroundColor: colors.background }]}
@@ -177,28 +244,38 @@ export default function CreateCircleScreen() {
     >
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 8, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back" accessibilityRole="button">
+        <Pressable
+          onPress={() => setCircleType(null)}
+          style={styles.backBtn}
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+        >
           <Ionicons name="chevron-back" size={26} color={colors.foreground} />
           <Text style={[styles.backLabel, { color: colors.foreground, fontSize: 17 * fs }]}>Back</Text>
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground, fontSize: 20 * fs }]}>
-          {isForFriends ? "Create a Gathering" : "Create a Circle"}
-        </Text>
+        <Text style={[styles.headerTitle, { color: colors.foreground, fontSize: 20 * fs }]}>Create a Circle</Text>
         <View style={{ width: 80 }} />
       </View>
 
-      {/* Source label */}
-      <View style={[styles.sourceBanner, { backgroundColor: isForFriends ? "#F2A96A22" : colors.primary + "12", borderBottomColor: colors.border }]}>
+      {/* Type badge */}
+      <View style={[styles.sourceBanner, { backgroundColor: accentColor + "12", borderBottomColor: colors.border }]}>
         <Ionicons
-          name={isForFriends ? "people-outline" : "star-outline"}
+          name={needsVolunteers ? "school-outline" : "people-outline"}
           size={16}
-          color={isForFriends ? "#F2A96A" : colors.primary}
+          color={accentColor}
         />
-        <Text style={[styles.sourceBannerText, { color: isForFriends ? "#F2A96A" : colors.primary, fontSize: 14 * fs }]}>
-          {isForFriends
-            ? "Casual gathering — no volunteer support, appears in Friends tab"
-            : "Volunteer-supported activity — appears in the Circles tab"}
+        <Text style={[styles.sourceBannerText, { color: accentColor, fontSize: 14 * fs }]}>
+          {needsVolunteers
+            ? "Activity with student volunteers — appears under \"With Volunteers\""
+            : "Casual hangout — appears under \"Casual Hangout\""}
         </Text>
+        <Pressable
+          onPress={() => setCircleType(null)}
+          accessibilityLabel="Change activity type"
+          accessibilityRole="button"
+        >
+          <Text style={[styles.changeLink, { color: accentColor, fontSize: 14 * fs }]}>Change</Text>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -231,10 +308,19 @@ export default function CreateCircleScreen() {
               <Pressable
                 key={t.id}
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTag(t.id); }}
-                style={[styles.tagChip, { backgroundColor: tag === t.id ? colors.primary : colors.card, borderColor: tag === t.id ? colors.primary : colors.border }]}
-                accessibilityRole="radio" accessibilityState={{ selected: tag === t.id }}
+                style={[
+                  styles.tagChip,
+                  {
+                    backgroundColor: tag === t.id ? accentColor : colors.card,
+                    borderColor: tag === t.id ? accentColor : colors.border,
+                  },
+                ]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: tag === t.id }}
               >
-                <Text style={[styles.tagChipText, { color: tag === t.id ? colors.primaryForeground : colors.foreground, fontSize: 15 * fs }]}>{t.label}</Text>
+                <Text style={[styles.tagChipText, { color: tag === t.id ? "#fff" : colors.foreground, fontSize: 15 * fs }]}>
+                  {t.label}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -269,10 +355,17 @@ export default function CreateCircleScreen() {
               <Pressable
                 key={l}
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setLanguage(l); }}
-                style={[styles.tagChip, { backgroundColor: language === l ? colors.primary : colors.card, borderColor: language === l ? colors.primary : colors.border }]}
-                accessibilityRole="radio" accessibilityState={{ selected: language === l }}
+                style={[
+                  styles.tagChip,
+                  {
+                    backgroundColor: language === l ? accentColor : colors.card,
+                    borderColor: language === l ? accentColor : colors.border,
+                  },
+                ]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: language === l }}
               >
-                <Text style={[styles.tagChipText, { color: language === l ? colors.primaryForeground : colors.foreground, fontSize: 14 * fs }]}>{l}</Text>
+                <Text style={[styles.tagChipText, { color: language === l ? "#fff" : colors.foreground, fontSize: 14 * fs }]}>{l}</Text>
               </Pressable>
             ))}
           </View>
@@ -281,7 +374,7 @@ export default function CreateCircleScreen() {
         <Field label="Format" colors={colors} fs={fs}>
           <View style={[styles.toggleRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.toggleLabel, { color: colors.foreground, fontSize: 17 * fs }]}>{isVirtual ? "Virtual (Video Call)" : "In-Person"}</Text>
-            <Switch value={isVirtual} onValueChange={setIsVirtual} trackColor={{ false: colors.border, true: colors.primary }} thumbColor={colors.card} />
+            <Switch value={isVirtual} onValueChange={setIsVirtual} trackColor={{ false: colors.border, true: accentColor }} thumbColor={colors.card} />
           </View>
         </Field>
 
@@ -296,22 +389,9 @@ export default function CreateCircleScreen() {
           </Field>
         )}
 
-        <Field label="Session Type" colors={colors} fs={fs}>
-          <View style={[styles.toggleRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.toggleLabel, { color: colors.foreground, fontSize: 17 * fs }]}>{isGroupSession ? "Group Session" : "1-on-1 Session"}</Text>
-            <Switch
-              value={isGroupSession}
-              onValueChange={(v) => { setIsGroupSession(v); if (!v) setMaxParticipants(1); else setMaxParticipants(8); }}
-              trackColor={{ false: colors.border, true: colors.primary }} thumbColor={colors.card}
-            />
-          </View>
+        <Field label="Max Participants" colors={colors} fs={fs}>
+          <CounterField value={maxParticipants} min={2} max={50} step={1} onChange={setMaxParticipants} colors={colors} />
         </Field>
-
-        {isGroupSession && (
-          <Field label="Max Participants" colors={colors} fs={fs}>
-            <CounterField value={maxParticipants} min={2} max={50} step={1} onChange={setMaxParticipants} colors={colors} />
-          </Field>
-        )}
 
         {needsVolunteers && (
           <Field label="Student volunteers needed" colors={colors} fs={fs}>
@@ -326,12 +406,11 @@ export default function CreateCircleScreen() {
       <View style={[styles.actionBar, { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: bottomPad + 16 }]}>
         <Pressable
           onPress={handleCreatePress}
-          style={({ pressed }) => [styles.createBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
-          accessibilityRole="button" accessibilityLabel="Create Circle"
+          style={({ pressed }) => [styles.createBtn, { backgroundColor: accentColor, opacity: pressed ? 0.85 : 1 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Create Circle"
         >
-          <Text style={[styles.createBtnText, { color: colors.primaryForeground, fontSize: 20 * fs }]}>
-            {isForFriends ? "Create Gathering" : "Create Circle"}
-          </Text>
+          <Text style={[styles.createBtnText, { color: "#fff", fontSize: 20 * fs }]}>Create Circle</Text>
         </Pressable>
       </View>
 
@@ -342,19 +421,23 @@ export default function CreateCircleScreen() {
             <Text style={[styles.confirmTitle, { color: colors.foreground, fontSize: 22 * fs }]}>Create this Circle?</Text>
             <Text style={[styles.confirmMsg, { color: colors.mutedForeground, fontSize: 17 * fs }]}>
               {`"${title}" on ${date} at ${time}.`}
-              {needsVolunteers ? "\n\nWill appear in the Circles tab." : "\n\nWill appear in the Friends tab."}
+              {needsVolunteers
+                ? "\n\nWill appear under \"With Volunteers\"."
+                : "\n\nWill appear under \"Casual Hangout\"."}
             </Text>
             <Pressable
               onPress={confirmCreate}
-              style={[styles.confirmBtn, { backgroundColor: colors.primary }]}
-              accessibilityRole="button" accessibilityLabel="Yes, create Circle"
+              style={[styles.confirmBtn, { backgroundColor: accentColor }]}
+              accessibilityRole="button"
+              accessibilityLabel="Yes, create Circle"
             >
-              <Text style={[styles.confirmBtnText, { color: colors.primaryForeground, fontSize: 18 * fs }]}>Yes, create it</Text>
+              <Text style={[styles.confirmBtnText, { color: "#fff", fontSize: 18 * fs }]}>Yes, create it</Text>
             </Pressable>
             <Pressable
               onPress={() => setShowConfirm(false)}
               style={({ pressed }) => [styles.confirmBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.85 : 1 }]}
-              accessibilityRole="button" accessibilityLabel="Go back and edit"
+              accessibilityRole="button"
+              accessibilityLabel="Go back and edit"
             >
               <Text style={[styles.confirmBtnText, { color: colors.foreground, fontSize: 18 * fs }]}>Go back and edit</Text>
             </Pressable>
@@ -401,6 +484,7 @@ function Field({ label, children, colors, fs }: { label: string; children: React
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  // Success
   successRoot: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   successCard: { width: "100%", borderRadius: 28, borderWidth: 1.5, padding: 30, alignItems: "center", gap: 16 },
   successIcon: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center" },
@@ -412,12 +496,24 @@ const styles = StyleSheet.create({
   successBtnText: { fontWeight: "700" },
   successBtnSecondary: { width: "100%", minHeight: 56, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
   successBtnSecText: { fontWeight: "600" },
+  // Header
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingBottom: 14, borderBottomWidth: 1 },
   backBtn: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 48, minWidth: 80 },
   backLabel: { fontWeight: "600" },
   headerTitle: { fontWeight: "700" },
+  // Type picker
+  typePicker: { paddingHorizontal: 22, paddingTop: 32, gap: 4 },
+  typePickerTitle: { fontWeight: "800", marginBottom: 8 },
+  typePickerSub: { lineHeight: 24, marginBottom: 28, color: "#888" },
+  typeCard: { flexDirection: "row", alignItems: "center", gap: 16, padding: 20, borderRadius: 20, borderWidth: 1.5, marginBottom: 18 },
+  typeIconWrap: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
+  typeCardTitle: { fontWeight: "700", marginBottom: 6 },
+  typeCardSub: { lineHeight: 20 },
+  // Source banner
   sourceBanner: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: 1 },
   sourceBannerText: { flex: 1, fontWeight: "600", lineHeight: 20 },
+  changeLink: { fontWeight: "700", paddingLeft: 6 },
+  // Form
   form: { paddingHorizontal: 22, paddingTop: 20, gap: 4 },
   field: { marginBottom: 18 },
   fieldLabel: { fontWeight: "600", marginBottom: 8, lineHeight: 24 },

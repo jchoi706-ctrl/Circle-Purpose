@@ -28,23 +28,22 @@ const CATEGORY_FILTERS = [
   { id: "spiritual", label: "Spiritual & Meditation" },
 ];
 
-const TAG_MAP: Record<string, string> = {
+// Legacy seed circles use old tag values; new circles created from the form use catId directly.
+const LEGACY_TAG_MAP: Record<string, string> = {
   conversation: "social",
   outdoors: "nature",
   games: "social",
-  tech: "tech",
-  cooking: "cooking",
-  arts: "arts",
-  music: "music",
   books: "learning",
-  fitness: "fitness",
   spiritual: "fitness",
 };
 
 function matchesCategory(c: Circle, catId: string): boolean {
   if (catId === "all") return true;
-  if (catId === "language") return c.language !== "English";
-  return c.tag === (TAG_MAP[catId] ?? catId);
+  if (catId === "language") return c.language !== "English" || c.tag === "language";
+  // New circles: tag === catId directly
+  if (c.tag === catId) return true;
+  // Legacy seed circles: map catId → old tag value
+  return c.tag === (LEGACY_TAG_MAP[catId] ?? catId);
 }
 
 const LANG_FILTERS = ["English","Spanish","Mandarin","Cantonese","Japanese","Korean","Tagalog","French","Portuguese","Arabic","Hindi"];

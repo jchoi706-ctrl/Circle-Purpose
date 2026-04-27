@@ -1,0 +1,44 @@
+Please make the following three fixes to the Create Circle form for seniors:
+1. Allow seniors to create casual Circles without volunteers:
+
+Currently when a senior creates a Circle, the form only allows volunteer-supported Circles — fix this so seniors can create either type
+At the start of the Create Circle flow for seniors, add a single clear question as the first step: "What kind of activity is this?" with two large tap options:
+
+"Casual hangout" — helper text: "Just for fun, no volunteers needed (like coffee, a walk, or a chat)"
+"Activity with student volunteers" — helper text: "You'd like student volunteers to help out or join in"
+
+
+Based on the selection:
+
+"Casual hangout" → skips the volunteer minimum field entirely, the Circle is tagged as Casual (orange accent), and appears in the unified Activities feed under Casual
+"Activity with student volunteers" → shows the volunteer minimum field with the +/− stepper, the Circle is tagged as With Volunteers (blue accent), and appears in the feed under With Volunteers
+
+
+Make sure both types of Circles created by seniors save correctly and show up in the right place in the feed and in My Circles
+
+2. Remove the Session Type (Group or 1-on-1) field from the Create Circle form:
+
+Remove the "Session type" question and the Group / 1-on-1 toggle from the Create Circle form entirely for both seniors and students
+Group sizing is already handled by the existing "How many people can join?" / max participants field, so this toggle is redundant
+Make sure removing this field does not break the form submission — adjust the Circle data model if needed so it no longer requires a session type value
+
+3. Update the Activity Type categories in the Create Circle form to match the current top tabs:
+
+The Activity Type dropdown/selector in the Create Circle form is still using the old category names — update it to exactly match the precise category tabs at the top of the Activities feed
+The Activity Type options must be:
+
+Conversation & Tea
+Walks & Outdoors
+Games & Puzzles
+Tech Help
+Cooking & Food
+Arts & Crafts
+Music
+Books & Poetry
+Fitness & Yoga
+Language Exchange
+Spiritual & Meditation
+
+
+Make sure the Activity Type selected during creation correctly tags the Circle so it appears under the matching category tab when users filter by that category on the Activities feed
+This way the categories users see when browsing are the same as the categories users choose from when creating — keeping the system consistent
