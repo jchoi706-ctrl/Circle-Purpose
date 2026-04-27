@@ -21,15 +21,20 @@ interface Props {
   isJoined?: boolean;
   viewerRole?: UserRole;
   highlighted?: boolean; // matches user's interest tags
+  showTypeLabel?: boolean; // show "With Volunteers" / "Casual Hangout" badge
   onPress: () => void;
 }
 
-export function CircleCard({ circle, isJoined, viewerRole, highlighted, onPress }: Props) {
+const VOLUNTEER_CARD_COLOR = "#5B8DD9";
+const CASUAL_CARD_COLOR = "#F2A96A";
+
+export function CircleCard({ circle, isJoined, viewerRole, highlighted, showTypeLabel, onPress }: Props) {
   const colors = useColors();
   const fs = useFontScale();
   const tagColor = TAG_COLORS[circle.tag] ?? colors.primary;
   const spotsLeft = circle.maxParticipants - circle.currentParticipants;
   const isFull = spotsLeft <= 0;
+  const typeColor = circle.needsVolunteers ? VOLUNTEER_CARD_COLOR : CASUAL_CARD_COLOR;
 
   const volunteersNeeded = Math.max(0, circle.volunteerMinimum - circle.studentParticipants);
   const showVolunteerBadge = circle.volunteerMinimum > 0;
@@ -49,8 +54,12 @@ export function CircleCard({ circle, isJoined, viewerRole, highlighted, onPress 
         styles.card,
         {
           backgroundColor: colors.card,
-          borderColor: highlighted ? colors.primary + "55" : colors.border,
-          borderWidth: highlighted ? 1.5 : 1,
+          borderColor: showTypeLabel
+            ? typeColor + "55"
+            : highlighted ? colors.primary + "55" : colors.border,
+          borderWidth: showTypeLabel || highlighted ? 1.5 : 1,
+          borderLeftWidth: showTypeLabel ? 4 : (highlighted ? 1.5 : 1),
+          borderLeftColor: showTypeLabel ? typeColor : (highlighted ? colors.primary + "55" : colors.border),
           opacity: pressed ? 0.92 : 1,
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
@@ -67,6 +76,17 @@ export function CircleCard({ circle, isJoined, viewerRole, highlighted, onPress 
         <View style={[styles.tag, { backgroundColor: tagColor + "22" }]}>
           <Text style={[styles.tagText, { color: tagColor, fontSize: 13 * fs }]}>{circle.activityType}</Text>
         </View>
+        {showTypeLabel && (
+          <View style={[styles.typeLabel, { backgroundColor: typeColor + "18", borderColor: typeColor + "44" }]}>
+            <Ionicons
+              name={circle.needsVolunteers ? "school-outline" : "people-outline"}
+              size={11} color={typeColor}
+            />
+            <Text style={[styles.typeLabelText, { color: typeColor, fontSize: 11 * fs }]}>
+              {circle.needsVolunteers ? "With Volunteers" : "Casual Hangout"}
+            </Text>
+          </View>
+        )}
         {highlighted && (
           <View style={[styles.interestBadge, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "44" }]}>
             <Ionicons name="heart-outline" size={11} color={colors.primary} />
@@ -157,6 +177,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   tagText: { fontWeight: "600" },
+  typeLabel: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 14, borderWidth: 1 },
+  typeLabelText: { fontWeight: "700" },
   interestBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 14, borderWidth: 1 },
   interestBadgeText: { fontWeight: "600" },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 4 },

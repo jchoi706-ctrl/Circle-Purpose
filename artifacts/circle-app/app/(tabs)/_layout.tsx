@@ -56,7 +56,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="friends"
         options={{
-          href: isStudent ? null : undefined,
+          href: null,
           title: "Friends",
           tabBarIcon: ({ color }) => <Ionicons name="people-outline" size={24} color={color} />,
         }}

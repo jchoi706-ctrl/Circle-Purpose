@@ -33,21 +33,59 @@ export interface ChatMessage { id: string; senderId: string; senderName: string;
 export const LANGUAGES = ["English","Spanish","Mandarin","Cantonese","Japanese","Korean","Tagalog","French","Portuguese","Arabic","Hindi","Other"];
 
 export const INTERESTS: Interest[] = [
-  { id: "painting", label: "Painting", icon: "brush", category: "arts" },
+  // Arts & Crafts
+  { id: "painting", label: "Painting & Drawing", icon: "brush", category: "arts" },
+  { id: "photography", label: "Photography", icon: "camera", category: "arts" },
+  { id: "knitting", label: "Knitting & Crochet", icon: "color-palette", category: "arts" },
+  { id: "calligraphy", label: "Calligraphy", icon: "create-outline", category: "arts" },
+  // Nature & Outdoors
   { id: "gardening", label: "Gardening", icon: "leaf", category: "nature" },
   { id: "walking", label: "Walking", icon: "footsteps", category: "nature" },
-  { id: "reading", label: "Reading", icon: "book", category: "learning" },
-  { id: "cooking", label: "Cooking", icon: "restaurant", category: "cooking" },
-  { id: "music", label: "Music", icon: "musical-notes", category: "music" },
-  { id: "chess", label: "Chess", icon: "grid", category: "social" },
-  { id: "yoga", label: "Yoga", icon: "body", category: "fitness" },
-  { id: "photography", label: "Photography", icon: "camera", category: "arts" },
-  { id: "tech", label: "Tech Help", icon: "phone-portrait", category: "tech" },
-  { id: "history", label: "History", icon: "library", category: "learning" },
   { id: "birdwatching", label: "Bird Watching", icon: "eye", category: "nature" },
-  { id: "knitting", label: "Knitting", icon: "color-palette", category: "arts" },
-  { id: "movies", label: "Movies", icon: "film", category: "social" },
+  { id: "hiking", label: "Hiking", icon: "trail-sign-outline", category: "nature" },
+  // Fitness & Yoga
+  { id: "yoga", label: "Yoga", icon: "body", category: "fitness" },
+  { id: "taiChi", label: "Tai Chi", icon: "fitness-outline", category: "fitness" },
+  { id: "swimming", label: "Swimming", icon: "water-outline", category: "fitness" },
+  { id: "dancing", label: "Dancing", icon: "musical-note-outline", category: "fitness" },
+  { id: "meditation", label: "Meditation", icon: "sparkles-outline", category: "fitness" },
+  // Music
+  { id: "music", label: "Music", icon: "musical-notes", category: "music" },
+  { id: "classicalMusic", label: "Classical Music", icon: "musical-notes-outline", category: "music" },
+  { id: "jazz", label: "Jazz", icon: "radio-outline", category: "music" },
+  { id: "folkMusic", label: "Folk Music", icon: "guitar-outline", category: "music" },
+  { id: "singing", label: "Singing & Choir", icon: "mic-outline", category: "music" },
+  // Books, Reading & Writing
+  { id: "reading", label: "Reading", icon: "book", category: "learning" },
+  { id: "history", label: "History", icon: "library", category: "learning" },
+  { id: "poetry", label: "Poetry", icon: "book-outline", category: "learning" },
+  { id: "memoirWriting", label: "Memoir Writing", icon: "pencil-outline", category: "learning" },
+  { id: "theater", label: "Theater & Plays", icon: "ticket-outline", category: "learning" },
+  { id: "cinema", label: "Film & Cinema", icon: "film", category: "learning" },
+  { id: "localHistory", label: "Local History", icon: "map-outline", category: "learning" },
+  // Languages
   { id: "language", label: "Languages", icon: "chatbubbles", category: "learning" },
+  // Cooking & Food
+  { id: "cooking", label: "Cooking", icon: "restaurant", category: "cooking" },
+  { id: "baking", label: "Baking", icon: "cafe-outline", category: "cooking" },
+  { id: "teaCulture", label: "Tea Culture", icon: "cafe-outline", category: "cooking" },
+  // Social & Conversation
+  { id: "chess", label: "Chess", icon: "grid", category: "social" },
+  { id: "mahjong", label: "Mahjong", icon: "grid-outline", category: "social" },
+  { id: "cardGames", label: "Card Games", icon: "card-outline", category: "social" },
+  { id: "crossword", label: "Crossword & Puzzles", icon: "apps-outline", category: "social" },
+  { id: "storytelling", label: "Storytelling", icon: "megaphone-outline", category: "social" },
+  { id: "travelStories", label: "Travel Stories", icon: "airplane-outline", category: "social" },
+  { id: "petCompanionship", label: "Pet Companionship", icon: "paw-outline", category: "social" },
+  { id: "movies", label: "Movies", icon: "film", category: "social" },
+  { id: "coffeeCulture", label: "Coffee Culture", icon: "cafe-outline", category: "social" },
+  // Spiritual & Community
+  { id: "buddhistPractice", label: "Buddhist Practice", icon: "flower-outline", category: "fitness" },
+  { id: "christianFellowship", label: "Christian Fellowship", icon: "heart-outline", category: "social" },
+  { id: "jewishCommunity", label: "Jewish Community", icon: "star-outline", category: "social" },
+  { id: "volunteeringTogether", label: "Volunteering Together", icon: "people-outline", category: "social" },
+  // Tech Help
+  { id: "tech", label: "Tech Help", icon: "phone-portrait", category: "tech" },
 ];
 
 function mk(id: string, title: string, desc: string, activityType: string, tag: string, date: string, time: string, duration: number, language: string, location: string, isVirtual: boolean, needsVolunteers: boolean, maxP: number, curP: number, volMin: number, studP: number, hostId: string, hostName: string, hostRole: UserRole, isGroup: boolean, msgs: ChatMessage[] = []): Circle {

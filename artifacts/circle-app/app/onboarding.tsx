@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -46,7 +46,7 @@ export default function OnboardingScreen() {
   const toggleInterest = (id: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedInterests((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : prev.length >= 5 ? prev : [...prev, id],
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     );
   };
 
@@ -69,7 +69,7 @@ export default function OnboardingScreen() {
     if (step === "role") { setStep("interests"); return; }
     if (step === "interests") {
       if (selectedInterests.length < 3) {
-        Alert.alert("Pick at least 3", "Select 3 to 5 interests to continue.");
+        Alert.alert("Pick a few more", "Select at least 3 interests to continue.");
         return;
       }
       setStep("availability");
@@ -177,13 +177,13 @@ export default function OnboardingScreen() {
 
         {step === "role" && <RoleStep role={role} setRole={setRole} colors={colors} />}
         {step === "interests" && (
-          <InterestsStep selected={selectedInterests} onToggle={toggleInterest} colors={colors} />
+          <InterestsStep selected={selectedInterests} onToggle={toggleInterest} colors={colors} role={role} />
         )}
         {step === "availability" && (
-          <AvailabilityStep selected={availability} onToggle={toggleAvailability} colors={colors} />
+          <AvailabilityStep selected={availability} onToggle={toggleAvailability} colors={colors} role={role} />
         )}
         {step === "languages" && (
-          <LanguageStep selected={selectedLanguages} onToggle={toggleLanguage} colors={colors} />
+          <LanguageStep selected={selectedLanguages} onToggle={toggleLanguage} colors={colors} role={role} />
         )}
         {step === "profile" && (
           <ProfileStep name={name} setName={setName} bio={bio} setBio={setBio} colors={colors} role={role} />
@@ -206,6 +206,8 @@ export default function OnboardingScreen() {
               ? "Create My Profile"
               : step === "edu"
               ? "Verify & Continue"
+              : step === "profile" && role === "student"
+              ? "Verify My Student Status"
               : "Continue"}
           </Text>
         </Pressable>
@@ -271,22 +273,55 @@ function InterestsStep({
   selected,
   onToggle,
   colors,
+  role,
 }: {
   selected: string[];
   onToggle: (id: string) => void;
   colors: any;
+  role: UserRole;
 }) {
+  const [search, setSearch] = useState("");
+  const filtered = useMemo(() => {
+    if (!search.trim()) return INTERESTS;
+    const q = search.toLowerCase();
+    return INTERESTS.filter((i) => i.label.toLowerCase().includes(q));
+  }, [search]);
+
   return (
     <View style={styles.stepContent}>
       <Text style={[styles.stepTitle, { color: colors.foreground }]}>What do you enjoy?</Text>
       <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
-        Pick 3 to 5 interests. You'll see Circles matching your choices.
+        Pick anything that sounds interesting. You'll see Circles matching your choices.
       </Text>
-      <Text style={[styles.multiHint, { color: colors.mutedForeground }]}>
-        You can tap more than one option
-      </Text>
+      {role === "senior" && (
+        <View style={[styles.reassureBox, { backgroundColor: colors.primary + "0e" }]}>
+          <Ionicons name="heart-outline" size={16} color={colors.primary} />
+          <Text style={[styles.reassureText, { color: colors.mutedForeground }]}>
+            Pick whatever sounds interesting — even just a few. You can always add more later.
+          </Text>
+        </View>
+      )}
+      {/* Search bar */}
+      <View style={[styles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Ionicons name="search-outline" size={18} color={colors.mutedForeground} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search hobbies…"
+          placeholderTextColor={colors.mutedForeground}
+          style={[styles.searchInput, { color: colors.foreground }]}
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          accessibilityLabel="Search interests"
+        />
+        {search.length > 0 && (
+          <Pressable onPress={() => setSearch("")} accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={18} color={colors.mutedForeground} />
+          </Pressable>
+        )}
+      </View>
       <View style={styles.tilesGrid}>
-        {INTERESTS.map((interest) => (
+        {filtered.map((interest) => (
           <InterestTile
             key={interest.id}
             interest={interest}
@@ -296,7 +331,7 @@ function InterestsStep({
         ))}
       </View>
       <Text style={[styles.counter, { color: colors.mutedForeground }]}>
-        {selected.length}/5 selected (min 3)
+        {selected.length} selected {selected.length < 3 ? `(need ${3 - selected.length} more)` : "— looking good!"}
       </Text>
     </View>
   );
@@ -306,10 +341,12 @@ function AvailabilityStep({
   selected,
   onToggle,
   colors,
+  role,
 }: {
   selected: string[];
   onToggle: (s: string) => void;
   colors: any;
+  role: UserRole;
 }) {
   const slots = [
     { id: "morning", label: "Morning", sub: "Before noon", icon: "sunny" },
@@ -322,6 +359,14 @@ function AvailabilityStep({
       <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
         Tap all the times that work for you — you can always change this later.
       </Text>
+      {role === "senior" && (
+        <View style={[styles.reassureBox, { backgroundColor: colors.primary + "0e" }]}>
+          <Ionicons name="time-outline" size={16} color={colors.primary} />
+          <Text style={[styles.reassureText, { color: colors.mutedForeground }]}>
+            When works for you? You can pick as many as you like, and update anytime.
+          </Text>
+        </View>
+      )}
       <Text style={[styles.multiHint, { color: colors.mutedForeground }]}>
         You can tap more than one option
       </Text>
@@ -383,6 +428,14 @@ function ProfileStep({
       <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
         Tell us a little about yourself. Other Circle members will see this.
       </Text>
+      {role === "senior" && (
+        <View style={[styles.reassureBox, { backgroundColor: colors.primary + "0e" }]}>
+          <Ionicons name="heart-outline" size={16} color={colors.primary} />
+          <Text style={[styles.reassureText, { color: colors.mutedForeground }]}>
+            Take your time — you can change anything later from your Profile page.
+          </Text>
+        </View>
+      )}
       <View style={styles.form}>
         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Your name *</Text>
         <TextInput
@@ -398,6 +451,11 @@ function ProfileStep({
           accessibilityLabel="Your name"
         />
         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Short bio (optional)</Text>
+        {role === "senior" && (
+          <Text style={[styles.fieldHelper, { color: colors.mutedForeground }]}>
+            Just a sentence or two is plenty. Whatever feels right.
+          </Text>
+        )}
         <TextInput
           value={bio}
           onChangeText={setBio}
@@ -416,7 +474,20 @@ function ProfileStep({
           numberOfLines={3}
           accessibilityLabel="Short bio"
         />
+        {role === "senior" && (
+          <Text style={[styles.fieldHelper, { color: colors.mutedForeground, marginTop: 12 }]}>
+            A photo is optional — you can skip this step and add one later if you'd like.
+          </Text>
+        )}
       </View>
+      {role === "senior" && (
+        <View style={[styles.reassureBox, { backgroundColor: colors.success + "18", marginTop: 8 }]}>
+          <Ionicons name="checkmark-circle-outline" size={16} color={colors.success} />
+          <Text style={[styles.reassureText, { color: colors.mutedForeground }]}>
+            You're almost done. Don't worry about getting everything perfect — your profile can be updated anytime.
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -425,10 +496,12 @@ function LanguageStep({
   selected,
   onToggle,
   colors,
+  role,
 }: {
   selected: string[];
   onToggle: (lang: string) => void;
   colors: any;
+  role: UserRole;
 }) {
   const [showOtherInput, setShowOtherInput] = useState(false);
   const [customLangText, setCustomLangText] = useState("");
@@ -453,6 +526,14 @@ function LanguageStep({
       <Text style={[styles.stepSub, { color: colors.mutedForeground }]}>
         Tap all languages you speak. This helps people find Circles where they share a language.
       </Text>
+      {role === "senior" && (
+        <View style={[styles.reassureBox, { backgroundColor: colors.primary + "0e" }]}>
+          <Ionicons name="chatbubbles-outline" size={16} color={colors.primary} />
+          <Text style={[styles.reassureText, { color: colors.mutedForeground }]}>
+            Only add languages you'd actually want to speak with others. No need to list every one you know.
+          </Text>
+        </View>
+      )}
       <Text style={[styles.multiHint, { color: colors.mutedForeground }]}>You can select more than one</Text>
       <View style={styles.langGrid}>
         {standardLangs.map((lang) => {
@@ -626,6 +707,11 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   counter: { textAlign: "center", fontSize: 15, marginBottom: 20 },
+  reassureBox: { flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 12, borderRadius: 14, marginBottom: 12 },
+  reassureText: { flex: 1, fontSize: 14, lineHeight: 20, fontStyle: "italic" },
+  fieldHelper: { fontSize: 14, lineHeight: 20, fontStyle: "italic", marginBottom: 6 },
+  searchBar: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 },
+  searchInput: { flex: 1, fontSize: 17, padding: 0 },
   langGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 14 },
   langChip: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 20, borderWidth: 2, minHeight: 52 },
   langChipText: { fontSize: 17, fontWeight: "600" },

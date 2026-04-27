@@ -1,0 +1,118 @@
+1. Merge Friends and Circles into one unified screen with color coding:
+
+Combine the Circles tab and the Friends tab into a single tab in the bottom navigation, simply called "Activities" (or keep "Circles" as the name, your choice — just make it one tab)
+On this unified screen, show both volunteer-supported Circles and casual Friends activities together in one feed
+Color-code each activity card so users can immediately tell them apart at a glance:
+
+Volunteer-supported Circles: use a calm blue or teal accent on the card border or tag pill
+Friends / casual activities: use a warmer orange or coral accent on the card border or tag pill
+
+
+Add a small label badge on each card: "With Volunteers" (blue) or "Casual Hangout" (orange) so the distinction is clear in words, not just color (important for accessibility — never rely on color alone)
+At the top of the screen, add two simple filter pills: "All," "With Volunteers," "Casual" so users can narrow down if they want — but the default view shows everything mixed together
+For student volunteers, keep the rule that they only see "With Volunteers" activities — Casual activities are hidden from their feed entirely
+
+2. Make the top category tabs more precise:
+
+The current category tabs at the top of the activity feed are too vague — replace them with more specific, recognizable categories that match what real users want to find
+Use these clearer category tabs at the top:
+
+All
+Conversation & Tea
+Walks & Outdoors
+Games & Puzzles
+Tech Help
+Cooking & Food
+Arts & Crafts
+Music
+Books & Poetry
+Fitness & Yoga
+Language Exchange
+Spiritual & Meditation
+
+
+These categories should map directly to the interest tags users select during onboarding so there is consistency across the app
+Tabs should be horizontally scrollable since there are many — single tap to filter, tap "All" to clear
+
+3. Add more hobby/interest options on the interests selection page:
+
+Expand the interest tile grid during onboarding and in profile editing to include a much wider, richer set of hobbies
+Add the following new options alongside the existing ones:
+
+Bird Watching
+Gardening
+Knitting & Crochet
+Photography
+Painting & Drawing
+Calligraphy
+Chess
+Mahjong
+Card Games
+Crossword & Puzzles
+Cooking
+Baking
+Tea Culture
+Coffee Culture
+Wine Appreciation
+Hiking
+Swimming
+Tai Chi
+Yoga
+Meditation
+Buddhist Practice
+Christian Fellowship
+Jewish Community
+Poetry
+History
+Memoir Writing
+Storytelling
+Classical Music
+Jazz
+Folk Music
+Singing & Choir
+Dancing
+Theater & Plays
+Film & Cinema
+Local History
+Travel Stories
+Pet Companionship
+Volunteering Together
+
+
+Display these as a tappable tile grid with both an icon and a label, single tap to add/remove
+Allow users to scroll through the full list and select as many as they want — no required minimum beyond 3
+Add a search bar at the top of the interests page so users can quickly find a hobby by typing instead of scrolling
+
+4. Add reassuring guidance for seniors on the profile creation page:
+
+For senior users (only), on every step of profile creation, add gentle reassuring helper text that lets them know they do not need to be perfect or precise
+Specific places to add this messaging:
+
+At the top of the profile setup screen: "Take your time — you can change anything later." in soft gray text
+On the bio field: "Just a sentence or two is plenty. Whatever feels right." as placeholder/helper text
+On the photo upload step: "A photo is optional — you can skip this and add one later if you'd like."
+On the interests page: "Pick whatever sounds interesting — even just a few. You can always add more later."
+On the languages page: "Only add languages you'd actually want to speak with others. No need to list every one you know."
+At the final step: "You're all set. Don't worry about getting everything perfect — your profile can be updated anytime from your Account page."
+
+
+Use a friendly, warm tone in all of this helper text — not technical, not formal
+Helper text should be visually distinct (smaller, lighter gray) so it does not compete with the main labels but is still clearly readable
+
+5. Make it clearer and easier for seniors to create Circles:
+
+Currently the option for seniors to create a Circle is not prominent enough — many seniors may not realize they can do this
+Make the following changes to surface and simplify Circle creation for seniors:
+
+On the senior's Home / Activities feed, add a large friendly card at the top labeled: "Want to start your own activity? Create a Circle and invite others to join." with a big "Create a Circle" button
+Add a "+" floating action button in the bottom-right corner of the Activities feed that is always visible and clearly labeled "Create" underneath the icon (not just a bare + symbol)
+In the senior's Profile tab, add a clear menu item: "Create a New Circle" with a short description: "Host an activity others can join"
+Keep the guided step-by-step flow for senior Circle creation (one field per screen) and add reassuring helper text on each step:
+
+"What would you like to do? It can be anything — a chat, a walk, a hobby."
+"When works for you? You can pick a one-time date or a recurring schedule."
+"Where would you like to meet? A cafe, a park, your home, or online — your choice."
+"How many people would you like to join? Don't worry, you can change this later."
+
+
+At the end of creation, show a warm confirmation: "Wonderful! Your Circle is ready. We'll let you know when someone joins." with a large "View my Circle" button

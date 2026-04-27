@@ -299,6 +299,29 @@ export default function ProfileScreen() {
           </Section>
         )}
 
+        {/* Create a New Circle — seniors only */}
+        {!isStudent && (
+          <Section title="Host an Activity" colors={colors}>
+            <Pressable
+              onPress={() => router.push({ pathname: "/create-circle", params: { source: "circles" } })}
+              style={[styles.settingRow, { backgroundColor: colors.card, borderColor: colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Create a New Circle"
+            >
+              <View style={[styles.createCircleIcon, { backgroundColor: colors.primary + "18" }]}>
+                <Ionicons name="add-circle-outline" size={24} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.settingTitle, { color: colors.foreground, fontSize: 17 * fs }]}>Create a New Circle</Text>
+                <Text style={[styles.settingSub, { color: colors.mutedForeground, fontSize: 14 * fs }]}>
+                  Host an activity and invite others to join
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.mutedForeground} />
+            </Pressable>
+          </Section>
+        )}
+
         {/* Settings (seniors: font size) */}
         {!isStudent && (
           <Section title="Accessibility" colors={colors}>
@@ -408,6 +431,7 @@ const styles = StyleSheet.create({
   credDisclaimer: { fontSize: 12, marginTop: 10, lineHeight: 18, textAlign: "center" },
   // Settings
   settingRow: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 16, borderWidth: 1 },
+  createCircleIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   settingTitle: { fontSize: 16, fontWeight: "700" },
   settingSub: { fontSize: 13, marginTop: 2 },
   // Interests
